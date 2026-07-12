@@ -20,6 +20,9 @@ const HistoryPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const CalibrationPage = lazy(() =>
+  import('../pages/CalibrationPage').then((m) => ({ default: m.CalibrationPage })),
+);
 const NotFoundPage = lazy(() =>
   import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
@@ -39,6 +42,7 @@ export const router = createBrowserRouter([
       { path: '/report/:labId', element: page(<ReportPage />) },
       { path: '/history', element: page(<HistoryPage />) },
       { path: '/settings', element: page(<SettingsPage />) },
+      { path: '/calibrate', element: page(<CalibrationPage />) },
       { path: '*', element: page(<NotFoundPage />) },
     ],
   },

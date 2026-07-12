@@ -29,8 +29,8 @@ test('completes a shortened 30 ball session and stores history', async ({ page }
   await page.getByRole('link', { name: '查看历史' }).click();
   await expect(page.getByText('30 球挑战')).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: '导出 JSON' }).click();
-  expect((await download).suggestedFilename()).toContain('tt-aiming');
+  await page.getByRole('button', { name: '下载数据备份' }).click();
+  expect((await download).suggestedFilename()).toContain('TT-Aiming-备份');
 });
 test('shows the simulated sensitivity report', async ({ page }) => {
   await page.goto('/report/demo');
@@ -55,4 +55,31 @@ test('blocks training on a mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/train/free');
   await expect(page.getByText(/当前设备不支持训练/)).toBeVisible();
+});
+
+test('reports raw and compatibility pointer input modes', async ({ page }) => {
+  await page.goto('/train/free');
+  await page.getByRole('button', { name: /进入自由练习/ }).click();
+  await page.getByRole('button', { name: '开始训练' }).click();
+  await expect(page.getByText('原始输入已启用')).toBeVisible();
+
+  await page.goto('/train/free');
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.requestPointerLock = async (options?: {
+      unadjustedMovement?: boolean;
+    }) => {
+      if (options?.unadjustedMovement) throw new DOMException('unsupported', 'NotSupportedError');
+    };
+  });
+  await page.getByRole('button', { name: /进入自由练习/ }).click();
+  await page.getByRole('button', { name: '开始训练' }).click();
+  await expect(page.getByText('兼容输入模式')).toBeVisible();
+});
+
+test('offers optional device calibration from setup', async ({ page }) => {
+  await page.goto('/setup');
+  await page.getByRole('button', { name: '开始校准' }).click();
+  await expect(page.getByRole('heading', { name: '让网页更贴近游戏手感' })).toBeVisible();
+  await expect(page.getByText(/实际 180° 距离/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '开始第 1 遍' })).toBeVisible();
 });

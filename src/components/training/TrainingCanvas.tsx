@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TrainingEngine, type EngineSnapshot } from '../../engine/TrainingEngine';
 import { useAppStore } from '../../store/appStore';
-import { gameProfiles, pointerScale } from '../../profiles/gameProfiles';
+import { resolveGameProfile } from '../../profiles/gameProfiles';
+import { projectionViewport } from '../../engine/GameProjection';
+import { validCalibrationFactor } from '../../engine/InputCalibration';
+import { requestTrainingPointerLock } from '../../engine/PointerLockAdapter';
 import { TrainingBackButton } from './TrainingBackButton';
+import type { RawInputMode } from '../../types/config';
 import type { TrainingMode } from '../../types/training';
 
 export function TrainingCanvas({
@@ -36,9 +40,13 @@ export function TrainingCanvas({
   const addSession = useAppStore((s) => s.addSession);
   const config = useAppStore((s) => s.userConfig);
   const browserZoomConfirmed = config?.browserZoomConfirmed;
-  const inputScale = config
-    ? pointerScale(config.dpi, config.sensitivity, gameProfiles[config.gameProfileId])
-    : 1;
+  const profile = resolveGameProfile(config?.gameProfileId);
+  const sensitivity = config?.sensitivity ?? 0.35;
+  const displayMode = config?.displayMode ?? 'native';
+  const resolutionParts = config?.resolution.match(/^(\d+)[×x](\d+)$/i);
+  const resolutionAspectRatio = resolutionParts
+    ? Number(resolutionParts[1]) / Number(resolutionParts[2])
+    : undefined;
   const [state, setState] = useState<EngineSnapshot>({
     cursor: { x: 0, y: 0 },
     completed: 0,
@@ -50,6 +58,7 @@ export function TrainingCanvas({
   const [started, setStarted] = useState(false);
   const startedRef = useRef(false);
   const [message, setMessage] = useState('点击开始，进入全屏训练');
+  const [rawInputMode, setRawInputMode] = useState<RawInputMode>('unknown');
   const completedRef = useRef(false);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -65,22 +74,41 @@ export function TrainingCanvas({
       seed,
       browserZoomConfirmed,
       targetRadius,
-      inputScale,
+      gameProfile: profile,
+      sensitivity,
+      displayMode,
+      rawInputMode: 'unknown',
+      refreshRate: config?.refreshRate,
+      mousePollingRate: config?.mousePollingRate,
+      resolutionAspectRatio,
     });
     engineRef.current = engine;
-    const unsubscribe = engine.subscribe(setState);
+    const unsubscribe = engine.subscribe((next) =>
+      setState((current) =>
+        current.completed === next.completed &&
+        current.hits === next.hits &&
+        current.paused === next.paused &&
+        current.finished === next.finished
+          ? current
+          : next,
+      ),
+    );
     const context = canvas.getContext('2d')!;
     const draw = () => {
       const dpr = window.devicePixelRatio || 1;
       const bounds = canvas.getBoundingClientRect();
+      engine.resize(bounds.width, bounds.height);
       if (canvas.width !== bounds.width * dpr || canvas.height !== bounds.height * dpr) {
         canvas.width = bounds.width * dpr;
         canvas.height = bounds.height * dpr;
         context.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       context.clearRect(0, 0, bounds.width, bounds.height);
-      context.fillStyle = lightBackground ? '#dce5ea' : '#080b10';
+      context.fillStyle = '#020407';
       context.fillRect(0, 0, bounds.width, bounds.height);
+      const viewport = projectionViewport(bounds.width, bounds.height, displayMode);
+      context.fillStyle = lightBackground ? '#dce5ea' : '#080b10';
+      context.fillRect(viewport.x, viewport.y, viewport.width, viewport.height);
       const snapshot = engine.snapshot();
       if (snapshot.target) {
         const t = snapshot.target;
@@ -101,7 +129,10 @@ export function TrainingCanvas({
         context.arc(t.x, t.y, 3, 0, Math.PI * 2);
         context.fill();
       }
-      const c = snapshot.cursor;
+      const c = {
+        x: viewport.x + viewport.width / 2,
+        y: viewport.y + viewport.height / 2,
+      };
       context.strokeStyle = lightBackground ? '#071018' : '#f3f7fb';
       context.fillStyle = context.strokeStyle;
       context.lineWidth = 1;
@@ -160,10 +191,15 @@ export function TrainingCanvas({
     warmupCount,
     seed,
     browserZoomConfirmed,
-    inputScale,
+    profile,
+    sensitivity,
+    displayMode,
     targetRadius,
     lightBackground,
     crosshair,
+    config?.refreshRate,
+    config?.mousePollingRate,
+    resolutionAspectRatio,
   ]);
   useEffect(() => {
     if (state.finished && engineRef.current && !completedRef.current) {
@@ -180,12 +216,12 @@ export function TrainingCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
     try {
+      const mode = await requestTrainingPointerLock(canvas);
       if (!document.fullscreenElement) await canvas.parentElement?.requestFullscreen();
-      try {
-        await canvas.requestPointerLock({ unadjustedMovement: true });
-      } catch {
-        await canvas.requestPointerLock();
-      }
+      const bounds = canvas.getBoundingClientRect();
+      engineRef.current?.resize(bounds.width, bounds.height);
+      setRawInputMode(mode);
+      engineRef.current?.setInputMode(mode, config ? validCalibrationFactor(config, mode) : 1);
       if (!startedRef.current) {
         startedRef.current = true;
         engineRef.current?.start();
@@ -193,6 +229,8 @@ export function TrainingCanvas({
       } else engineRef.current?.resume();
       setMessage('');
     } catch {
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (document.fullscreenElement) void document.exitFullscreen();
       setMessage('浏览器拒绝了全屏或 Pointer Lock，请允许后重试。');
     }
   };
@@ -207,6 +245,13 @@ export function TrainingCanvas({
             {state.completed} / {state.total}
           </span>
           <span>命中 {state.hits}</span>
+          <span className={rawInputMode === 'compatibility' ? 'input-mode warning' : 'input-mode'}>
+            {rawInputMode === 'raw'
+              ? '原始输入已启用'
+              : rawInputMode === 'compatibility'
+                ? '兼容输入模式'
+                : '输入待检测'}
+          </span>
           <span>Esc 退出</span>
         </div>
       )}

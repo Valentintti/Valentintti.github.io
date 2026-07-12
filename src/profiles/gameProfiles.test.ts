@@ -1,23 +1,46 @@
 import { describe, expect, test } from 'vitest';
-import { cmPer360, equivalentSensitivity, gameProfiles, pointerScale } from './gameProfiles';
+import {
+  angularGain,
+  cmPer360,
+  equivalentSensitivity,
+  gameProfiles,
+  pointerScale,
+  resolveGameProfile,
+} from './gameProfiles';
 
 describe('game sensitivity profiles', () => {
-  const valorant = gameProfiles['tactical-a'];
-  const cs2 = gameProfiles['tactical-b'];
+  const valorant = gameProfiles.valorant;
+  const cs2 = gameProfiles.cs2;
 
   test('matches VALORANT and CS2 by physical cm/360', () => {
-    const valorantSensitivity = 0.35;
+    const valorantSensitivity = 0.4;
     const cs2Sensitivity = equivalentSensitivity(valorantSensitivity, valorant, cs2);
-    expect(cs2Sensitivity).toBeCloseTo(1.113636, 6);
+
+    expect(cs2Sensitivity).toBeCloseTo(1.272727, 6);
+    expect(cmPer360(800, valorantSensitivity, valorant)).toBeCloseTo(40.821, 3);
     expect(cmPer360(800, valorantSensitivity, valorant)).toBeCloseTo(
       cmPer360(800, cs2Sensitivity, cs2),
       8,
     );
   });
 
-  test('gives equivalent profiles the same browser pointer scale', () => {
-    const cs2Sensitivity = equivalentSensitivity(0.35, valorant, cs2);
-    expect(pointerScale(800, 0.35, valorant)).toBeCloseTo(1, 8);
-    expect(pointerScale(800, cs2Sensitivity, cs2)).toBeCloseTo(1, 8);
+  test('resolves schema-v1 profile aliases to canonical profiles', () => {
+    expect(resolveGameProfile('tactical-a')).toBe(valorant);
+    expect(resolveGameProfile('tactical-b')).toBe(cs2);
+    expect(resolveGameProfile('valorant')).toBe(valorant);
+    expect(resolveGameProfile('cs2')).toBe(cs2);
+  });
+
+  test('runtime angular gain does not include DPI', () => {
+    const gain = angularGain(0.4, valorant);
+
+    expect(gain).toBeCloseTo(0.028, 10);
+    expect(pointerScale(400, 0.4, valorant)).toBe(gain);
+    expect(pointerScale(3200, 0.4, valorant)).toBe(gain);
+    expect(angularGain(equivalentSensitivity(0.4, valorant, cs2), cs2)).toBeCloseTo(gain, 10);
+  });
+
+  test('applies calibration and blind candidate multipliers after game sensitivity', () => {
+    expect(angularGain(0.4, valorant, 1.1, 0.9)).toBeCloseTo(0.02772, 10);
   });
 });

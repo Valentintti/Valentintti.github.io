@@ -18,6 +18,9 @@ export interface Target extends Point {
   spawnedAt: number;
   expiresAt?: number;
   category: TargetCategory;
+  yawDeg?: number;
+  pitchDeg?: number;
+  angularRadiusDeg?: number;
 }
 export interface TargetSnapshot extends Target {
   startCursor: Point;
@@ -26,11 +29,14 @@ export interface PointerSample extends Point {
   t: number;
   movementX: number;
   movementY: number;
+  yawDeg?: number;
+  pitchDeg?: number;
 }
 export interface ClickResult extends Point {
   distanceToCenter: number;
   normalizedError: number;
   hit: boolean;
+  angularErrorDeg?: number;
 }
 export interface Trial {
   id: string;
@@ -58,9 +64,13 @@ export interface EnvironmentInfo {
   pointerLockUsed: boolean;
   refreshRate?: number;
   mousePollingRate?: number;
+  rawInputMode?: 'unknown' | 'raw' | 'compatibility';
+  calibrationFactor?: number;
+  horizontalFovDeg?: number;
+  displayMode?: 'native' | 'stretched-4-3' | 'black-bars-4-3';
 }
 export interface Session {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   id: string;
   mode: TrainingMode;
   createdAt: string;

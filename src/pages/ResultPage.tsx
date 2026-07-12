@@ -27,6 +27,12 @@ export function ResultPage() {
           数据质量 · {quality ? '可用' : '不足'}
         </span>
       </div>
+      {session.environment.rawInputMode === 'compatibility' && (
+        <div className="notice input-warning" role="note">
+          <b>本次使用兼容输入模式</b>
+          <p>浏览器未提供原始鼠标增量，跨应用手感可能存在偏差；相对训练结果仍可参考。</p>
+        </div>
+      )}
       <div className="metrics-grid">
         <article>
           <small>命中率</small>

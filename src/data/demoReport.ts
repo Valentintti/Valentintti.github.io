@@ -27,12 +27,12 @@ const candidate = (
   score,
 });
 export const demoReport: LabReport = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'demo',
   createdAt: '2026-07-13T00:00:00.000Z',
-  gameProfileId: 'tactical-a',
+  gameProfileId: 'valorant',
   userConfig: {
-    gameProfileId: 'tactical-a',
+    gameProfileId: 'valorant',
     dpi: 800,
     sensitivity: 0.35,
     resolution: '1920×1080',
@@ -41,6 +41,7 @@ export const demoReport: LabReport = {
     mousePollingRate: 1000,
     accelerationDisabled: true,
     firstTest: true,
+    displayMode: 'native',
   },
   candidates: [
     candidate(0.9, 0.89, 0.42, 526, 0.16, 1.1, 0.87, 86),

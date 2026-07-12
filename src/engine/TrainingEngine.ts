@@ -7,6 +7,17 @@ import type {
   TrainingMode,
   Trial,
 } from '../types/training';
+import type { DisplayMode, RawInputMode } from '../types/config';
+import type { GameProfile } from '../profiles/gameProfiles';
+import { angularGain } from '../profiles/gameProfiles';
+import {
+  horizontalFovDegrees,
+  projectAngularTarget,
+  projectionViewport,
+  screenPointToAngularOffset,
+  type CameraAngles,
+  type ProjectionOptions,
+} from './GameProjection';
 import { SeededRandom, TargetSpawner } from './TargetSpawner';
 
 export interface EngineOptions {
@@ -20,7 +31,14 @@ export interface EngineOptions {
   now?: () => number;
   browserZoomConfirmed?: boolean;
   targetRadius?: number;
-  inputScale?: number;
+  gameProfile: GameProfile;
+  sensitivity: number;
+  calibrationFactor?: number;
+  displayMode?: DisplayMode;
+  rawInputMode?: RawInputMode;
+  refreshRate?: number;
+  mousePollingRate?: number;
+  resolutionAspectRatio?: number;
 }
 export interface EngineSnapshot {
   cursor: Point;
@@ -39,6 +57,8 @@ export class TrainingEngine {
   private samples: PointerSample[] = [];
   private firstMovementAt?: number;
   private movement = 0;
+  private camera: CameraAngles = { yawDeg: 0, pitchDeg: 0 };
+  private trialCameraStart: CameraAngles = { yawDeg: 0, pitchDeg: 0 };
   private paused = true;
   private finished = false;
   private trials: Trial[] = [];
@@ -48,7 +68,15 @@ export class TrainingEngine {
   constructor(private options: EngineOptions) {
     this.now = options.now ?? (() => performance.now());
     this.spawner = new TargetSpawner(new SeededRandom(options.seed ?? 42));
-    this.cursor = { x: options.width / 2, y: options.height / 2 };
+    this.cursor = { x: 0, y: 0 };
+  }
+  setInputMode(rawInputMode: Exclude<RawInputMode, 'unknown'>, calibrationFactor = 1) {
+    this.options.rawInputMode = rawInputMode;
+    this.options.calibrationFactor = calibrationFactor;
+  }
+  resize(width: number, height: number) {
+    if (width > 0) this.options.width = width;
+    if (height > 0) this.options.height = height;
   }
   subscribe(listener: (state: EngineSnapshot) => void) {
     this.listeners.add(listener);
@@ -80,22 +108,42 @@ export class TrainingEngine {
   }
   move(dx: number, dy: number, at = this.now()) {
     if (this.paused || !this.target) return;
-    const scale = (this.options.inputScale ?? 1) * (this.options.candidateMultiplier ?? 1);
-    const sx = dx * scale;
-    const sy = dy * scale;
-    this.cursor = {
-      x: Math.min(this.options.width, Math.max(0, this.cursor.x + sx)),
-      y: Math.min(this.options.height, Math.max(0, this.cursor.y + sy)),
+    const gain = angularGain(
+      this.options.sensitivity,
+      this.options.gameProfile,
+      this.options.calibrationFactor ?? 1,
+      this.options.candidateMultiplier ?? 1,
+    );
+    const previousCursor = this.cursor;
+    this.camera = {
+      yawDeg: this.camera.yawDeg + dx * gain,
+      pitchDeg: Math.max(-89, Math.min(89, this.camera.pitchDeg - dy * gain)),
     };
-    this.movement += Math.hypot(sx, sy);
+    const projectedAim = projectAngularTarget(
+      this.camera,
+      this.trialCameraStart,
+      this.projectionOptions(),
+    );
+    const center = this.projectionCenter();
+    this.cursor = { x: projectedAim.x - center.x, y: projectedAim.y - center.y };
+    this.movement += Math.hypot(this.cursor.x - previousCursor.x, this.cursor.y - previousCursor.y);
     if (this.firstMovementAt === undefined && this.movement >= 4) this.firstMovementAt = at;
-    this.samples.push({ t: at, movementX: dx, movementY: dy, ...this.cursor });
+    this.samples.push({
+      t: at,
+      movementX: dx,
+      movementY: dy,
+      ...this.cursor,
+      yawDeg: this.camera.yawDeg,
+      pitchDeg: this.camera.pitchDeg,
+    });
     this.emit();
   }
   click(at = this.now()) {
     if (this.paused || !this.target) return;
-    const distance = Math.hypot(this.cursor.x - this.target.x, this.cursor.y - this.target.y);
-    this.complete(distance <= this.target.radius, false, undefined, at);
+    const projected = this.projectedTarget();
+    const center = this.projectionCenter();
+    const distance = Math.hypot(projected.x - center.x, projected.y - center.y);
+    this.complete(distance <= projected.radius, false, undefined, at);
   }
   tick(at = this.now()) {
     if (!this.paused && this.target?.expiresAt && at >= this.target.expiresAt)
@@ -110,7 +158,7 @@ export class TrainingEngine {
   snapshot(): EngineSnapshot {
     return {
       cursor: { ...this.cursor },
-      target: this.target ? { ...this.target } : undefined,
+      target: this.target ? this.projectedTarget() : undefined,
       completed: this.trials.length,
       total: this.options.targetCount + (this.options.warmupCount ?? 0),
       hits: this.trials.filter((trial) => trial.hit && !trial.excludedReason).length,
@@ -120,12 +168,41 @@ export class TrainingEngine {
   }
   private spawn() {
     const index = this.trials.length;
-    this.target = this.spawner.spawn(
+    const viewport = projectionViewport(
+      this.options.width,
+      this.options.height,
+      this.options.displayMode ?? 'native',
+    );
+    const screenTarget = this.spawner.spawn(
       index,
-      { width: this.options.width, height: this.options.height, hudTop: 84 },
+      {
+        width: viewport.width,
+        height: viewport.height,
+        hudTop: Math.max(84 - viewport.y, 0),
+      },
       this.now(),
     );
-    if (this.options.targetRadius) this.target.radius = this.options.targetRadius;
+    screenTarget.x += viewport.x;
+    screenTarget.y += viewport.y;
+    if (this.options.targetRadius) screenTarget.radius = this.options.targetRadius;
+    const center = this.projectionCenter();
+    const angularOffset = screenPointToAngularOffset(screenTarget, this.projectionOptions());
+    const angularRadius = Math.abs(
+      screenPointToAngularOffset(
+        { x: center.x + screenTarget.radius, y: center.y },
+        this.projectionOptions(),
+      ).yawDeg,
+    );
+    this.trialCameraStart = { ...this.camera };
+    this.cursor = { x: 0, y: 0 };
+    this.target = {
+      ...screenTarget,
+      x: screenTarget.x - center.x,
+      y: screenTarget.y - center.y,
+      yawDeg: this.camera.yawDeg + angularOffset.yawDeg,
+      pitchDeg: this.camera.pitchDeg + angularOffset.pitchDeg,
+      angularRadiusDeg: angularRadius,
+    };
     this.targetStart = { ...this.cursor };
     this.samples = [];
     this.firstMovementAt = undefined;
@@ -140,7 +217,11 @@ export class TrainingEngine {
     if (!this.target) return;
     const total = this.options.targetCount + (this.options.warmupCount ?? 0);
     const warmup = this.trials.length < (this.options.warmupCount ?? 0);
-    const distance = Math.hypot(this.cursor.x - this.target.x, this.cursor.y - this.target.y);
+    const projected = this.projectedTarget();
+    const center = this.projectionCenter();
+    const error = { x: center.x - projected.x, y: center.y - projected.y };
+    const distance = Math.hypot(error.x, error.y);
+    const clicked = !timedOut && !excludedReason;
     this.trials.push({
       id: crypto.randomUUID(),
       sessionId: this.sessionId,
@@ -149,20 +230,21 @@ export class TrainingEngine {
       target: { ...this.target, startCursor: this.targetStart },
       startedAt: this.target.spawnedAt,
       firstMovementAt: this.firstMovementAt,
-      clickedAt: timedOut ? undefined : at,
+      clickedAt: clicked ? at : undefined,
       completedAt: at,
       hit,
       timedOut,
       samples: [...this.samples],
-      click: timedOut
-        ? undefined
-        : {
-            x: this.cursor.x,
-            y: this.cursor.y,
+      click: clicked
+        ? {
+            x: this.target.x + error.x,
+            y: this.target.y + error.y,
             distanceToCenter: distance,
             normalizedError: distance / this.target.radius,
             hit,
-          },
+            angularErrorDeg: Math.hypot(projected.yawDeltaDeg, projected.pitchDeltaDeg),
+          }
+        : undefined,
       excludedReason: excludedReason ?? (warmup ? 'warmup' : undefined),
     });
     this.target = undefined;
@@ -178,7 +260,7 @@ export class TrainingEngine {
   }
   private toSession(aborted: boolean): Session {
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: this.sessionId,
       mode: this.options.mode,
       createdAt: new Date().toISOString(),
@@ -194,7 +276,52 @@ export class TrainingEngine {
         browserZoomConfirmed: this.options.browserZoomConfirmed ?? false,
         fullscreenUsed: Boolean(document.fullscreenElement),
         pointerLockUsed: true,
+        rawInputMode: this.options.rawInputMode ?? 'unknown',
+        calibrationFactor: this.options.calibrationFactor ?? 1,
+        horizontalFovDeg: horizontalFovDegrees(
+          this.options.gameProfile,
+          this.options.displayMode ?? 'native',
+          this.options.displayMode === 'native' && this.options.resolutionAspectRatio
+            ? this.options.resolutionAspectRatio
+            : projectionViewport(
+                this.options.width,
+                this.options.height,
+                this.options.displayMode ?? 'native',
+              ).logicalAspectRatio,
+        ),
+        displayMode: this.options.displayMode ?? 'native',
+        refreshRate: this.options.refreshRate,
+        mousePollingRate: this.options.mousePollingRate,
       },
     };
+  }
+
+  private projectionOptions(): ProjectionOptions {
+    return {
+      width: this.options.width,
+      height: this.options.height,
+      profile: this.options.gameProfile,
+      displayMode: this.options.displayMode ?? 'native',
+      logicalAspectRatio: this.options.resolutionAspectRatio,
+    };
+  }
+
+  private projectionCenter() {
+    const viewport = projectionViewport(
+      this.options.width,
+      this.options.height,
+      this.options.displayMode ?? 'native',
+    );
+    return { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 };
+  }
+
+  private projectedTarget() {
+    if (!this.target) throw new Error('No active target');
+    const projected = projectAngularTarget(
+      { yawDeg: this.target.yawDeg ?? 0, pitchDeg: this.target.pitchDeg ?? 0 },
+      this.camera,
+      this.projectionOptions(),
+    );
+    return { ...this.target, ...projected };
   }
 }

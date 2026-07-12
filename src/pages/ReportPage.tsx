@@ -15,6 +15,7 @@ import {
 import { RuleBasedCoachProvider } from '../coach/RuleBasedCoachProvider';
 import { demoReport } from '../data/demoReport';
 import { useAppStore } from '../store/appStore';
+import { resolveGameProfile } from '../profiles/gameProfiles';
 const confidenceLabels = { low: '低', medium: '中', medium_high: '中高', high: '高' };
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 export function ReportPage() {
@@ -33,6 +34,7 @@ export function ReportPage() {
       </section>
     );
   const best = [...report.candidates].sort((a, b) => b.score - a.score)[0];
+  const gameProfile = resolveGameProfile(report.gameProfileId);
   const radar = [
     { metric: 'Accuracy', value: best.accuracy },
     { metric: 'Speed', value: best.speed },
@@ -55,6 +57,9 @@ export function ReportPage() {
     { x: -0.1, y: 0.35 },
     { x: 0.05, y: -0.05 },
   ];
+  const compatibilityInput = sessions
+    .filter((session) => report.sessionIds.includes(session.id))
+    .some((session) => session.environment.rawInputMode === 'compatibility');
   const coach = new RuleBasedCoachProvider();
   void coach.generateSummary({ candidate: best });
   return (
@@ -73,12 +78,14 @@ export function ReportPage() {
       <div className="summary-cards">
         <article>
           <small>当前灵敏度</small>
-          <strong>{report.userConfig.sensitivity.toFixed(3)}</strong>
+          <strong>{report.userConfig.sensitivity.toFixed(gameProfile.sensitivityPrecision)}</strong>
         </article>
         <article>
           <small>推荐灵敏度</small>
           <strong className="accent">
-            {report.recommendation.recommendedGameSensitivity.toFixed(3)}
+            {report.recommendation.recommendedGameSensitivity.toFixed(
+              gameProfile.sensitivityPrecision,
+            )}
           </strong>
         </article>
         <article>
@@ -94,6 +101,12 @@ export function ReportPage() {
           <strong>{report.recommendation.abPassed ? '通过' : '未通过'}</strong>
         </article>
       </div>
+      {compatibilityInput && (
+        <div className="notice input-warning" role="note">
+          <b>报告包含兼容输入数据</b>
+          <p>当前浏览器未能提供原始鼠标增量，推荐倍率可用于相对比较，跨应用手感可能存在偏差。</p>
+        </div>
+      )}
       <section className="report-section">
         <div className="section-label">
           <span>01</span>

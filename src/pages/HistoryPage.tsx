@@ -11,8 +11,24 @@ import {
   YAxis,
 } from 'recharts';
 import { sessionSummary } from '../analytics/pipeline';
-import { createExport, downloadExport, importExport } from '../storage/exportImport';
+import {
+  backupErrorMessage,
+  createBackup,
+  downloadBackup,
+  parseBackup,
+  previewBackup,
+  restoreBackup,
+  type BackupEnvelope,
+  type BackupPreview,
+} from '../storage/exportImport';
 import { useAppStore } from '../store/appStore';
+import { resolveGameProfile } from '../profiles/gameProfiles';
+
+interface PendingRestore {
+  backup: BackupEnvelope;
+  preview: BackupPreview;
+}
+
 export function HistoryPage() {
   const sessions = useAppStore((s) => s.sessions);
   const reports = useAppStore((s) => s.reports);
@@ -25,6 +41,9 @@ export function HistoryPage() {
   const setUserConfig = useAppStore((s) => s.setUserConfig);
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
+  const [pendingRestore, setPendingRestore] = useState<PendingRestore | null>(null);
+  const [restoreSettings, setRestoreSettings] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const chart = sessions
     .filter((s) => s.completedAt)
     .map((session) => {
@@ -39,42 +58,161 @@ export function HistoryPage() {
         time: Math.round(summary.totalTimeMs),
       };
     });
-  const exportData = async () => downloadExport(await createExport(settings, config));
-  const importData = async (file?: File) => {
-    if (!file) return;
+
+  const downloadDataBackup = async () => {
     try {
-      const result = await importExport(await file.text());
-      setSettings(result.settings);
-      if (result.userConfig) setUserConfig(result.userConfig);
-      await hydrate();
-      setStatus(`已导入 ${result.sessionsAdded} 个会话和 ${result.reportsAdded} 份报告。`);
+      downloadBackup(await createBackup(settings, config));
+      setStatus('数据备份已下载。请把文件保存在容易找到的安全位置。');
     } catch {
-      setStatus('导入失败：文件损坏或版本不受支持。');
+      setStatus('暂时无法下载备份，请稍后再试。');
     }
   };
+
+  const selectBackup = async (file?: File) => {
+    if (!file) return;
+    setStatus('');
+    setPendingRestore(null);
+    setRestoreSettings(false);
+    try {
+      const backup = parseBackup(await file.text());
+      const preview = await previewBackup(backup);
+      setPendingRestore({ backup, preview });
+    } catch (error) {
+      setStatus(backupErrorMessage(error));
+    } finally {
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  const confirmRestore = async () => {
+    if (!pendingRestore || restoring) return;
+    setRestoring(true);
+    setStatus('');
+    try {
+      const result = await restoreBackup(pendingRestore.backup, { restoreSettings });
+      if (result.settingsToRestore) setSettings(result.settingsToRestore);
+      if (result.userConfigToRestore) setUserConfig(result.userConfigToRestore);
+      await hydrate();
+      setStatus(
+        `已恢复 ${result.sessionsAdded} 次训练和 ${result.reportsAdded} 份报告，` +
+          `${result.duplicatesSkipped} 条重复记录已跳过，` +
+          (restoreSettings ? '游戏和设备设置已恢复。' : '当前设备设置没有改变。'),
+      );
+      setPendingRestore(null);
+      setRestoreSettings(false);
+    } catch (error) {
+      setStatus(backupErrorMessage(error));
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   return (
     <section className="page page-width">
       <p className="eyebrow">HISTORY / 本地记录</p>
       <div className="history-head">
         <h1>训练历史</h1>
-        <div className="actions">
-          <button className="button ghost" onClick={() => void exportData()}>
-            导出 JSON
-          </button>
-          <button className="button ghost" onClick={() => input.current?.click()}>
-            导入 JSON
-          </button>
-          <input
-            ref={input}
-            hidden
-            type="file"
-            accept="application/json"
-            onChange={(e) => void importData(e.target.files?.[0])}
-          />
-        </div>
       </div>
+
+      <section className="backup-card" aria-labelledby="backup-title">
+        <div className="backup-heading">
+          <div>
+            <p className="eyebrow">SAVE &amp; RESTORE</p>
+            <h2 id="backup-title">保存与恢复</h2>
+          </div>
+          <p className="backup-privacy">文件只在当前设备处理，不会上传服务器。</p>
+        </div>
+        <div className="backup-options">
+          <article>
+            <h3>保存训练记录</h3>
+            <p>把训练记录下载成一个备份文件，换电脑或清理浏览器前使用。</p>
+            <button className="button ghost" onClick={() => void downloadDataBackup()}>
+              下载数据备份
+            </button>
+          </article>
+          <article>
+            <h3>恢复以前的记录</h3>
+            <p>选择以前下载的 TT Aiming 备份文件，确认内容后再恢复。</p>
+            <button className="button ghost" onClick={() => input.current?.click()}>
+              从备份恢复
+            </button>
+            <input
+              ref={input}
+              hidden
+              type="file"
+              accept=".json,application/json"
+              aria-label="选择 TT Aiming 备份文件"
+              onChange={(event) => void selectBackup(event.target.files?.[0])}
+            />
+          </article>
+        </div>
+
+        {pendingRestore && (
+          <div className="backup-preview" role="region" aria-labelledby="backup-preview-title">
+            <div>
+              <p className="eyebrow">准备恢复</p>
+              <h3 id="backup-preview-title">请确认备份内容</h3>
+              <dl className="backup-facts">
+                <div>
+                  <dt>备份日期</dt>
+                  <dd>{new Date(pendingRestore.preview.exportedAt).toLocaleString('zh-CN')}</dd>
+                </div>
+                <div>
+                  <dt>备份内容</dt>
+                  <dd>
+                    {pendingRestore.preview.sessionsTotal} 次训练、
+                    {pendingRestore.preview.reportsTotal} 份报告
+                  </dd>
+                </div>
+                <div>
+                  <dt>将恢复</dt>
+                  <dd>
+                    {pendingRestore.preview.sessionsToRestore} 次训练、
+                    {pendingRestore.preview.reportsToRestore} 份报告
+                  </dd>
+                </div>
+                <div>
+                  <dt>已有记录</dt>
+                  <dd>{pendingRestore.preview.duplicatesTotal} 条，将自动跳过</dd>
+                </div>
+              </dl>
+            </div>
+            <label className="backup-checkbox">
+              <input
+                type="checkbox"
+                checked={restoreSettings}
+                onChange={(event) => setRestoreSettings(event.target.checked)}
+              />
+              <span>
+                <strong>同时恢复游戏和设备设置</strong>
+                <small>默认关闭，避免覆盖这台设备当前的 DPI、分辨率和校准。</small>
+              </span>
+            </label>
+            <div className="backup-confirm-actions">
+              <button
+                className="button primary"
+                disabled={restoring}
+                onClick={() => void confirmRestore()}
+              >
+                {restoring ? '正在恢复…' : '确认恢复'}
+              </button>
+              <button
+                className="button ghost"
+                disabled={restoring}
+                onClick={() => {
+                  setPendingRestore(null);
+                  setRestoreSettings(false);
+                }}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
       {status && (
-        <p className="status-message" role="status">
+        <p className="status-message" role="status" aria-live="polite">
           {status}
         </p>
       )}
@@ -102,9 +240,15 @@ export function HistoryPage() {
               <small>{new Date(report.createdAt).toLocaleString('zh-CN')}</small>
               <h2>Sensitivity Lab 报告</h2>
               <p>
-                当前 {report.userConfig.sensitivity.toFixed(3)} · 推荐{' '}
-                {report.recommendation.recommendedGameSensitivity.toFixed(3)} · A/B{' '}
-                {report.recommendation.abPassed ? '通过' : '未通过'}
+                当前{' '}
+                {report.userConfig.sensitivity.toFixed(
+                  resolveGameProfile(report.gameProfileId).sensitivityPrecision,
+                )}{' '}
+                · 推荐{' '}
+                {report.recommendation.recommendedGameSensitivity.toFixed(
+                  resolveGameProfile(report.gameProfileId).sensitivityPrecision,
+                )}{' '}
+                · A/B {report.recommendation.abPassed ? '通过' : '未通过'}
               </p>
             </div>
             <div>

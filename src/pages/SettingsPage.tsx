@@ -62,8 +62,7 @@ export function SettingsPage() {
         <p className="eyebrow">PRIVACY / 安全</p>
         <h2>你的轨迹留在浏览器里</h2>
         <p>
-          设置保存在 localStorage，大量会话与轨迹保存在 IndexedDB。除非你主动导出 JSON，TT Aiming
-          不会上传这些数据。
+          设置和训练轨迹都保存在当前浏览器。除非你主动下载数据备份，TT Aiming 不会上传这些数据。
         </p>
         <div className="actions">
           <Link className="button primary" to="/setup">

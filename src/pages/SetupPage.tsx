@@ -4,20 +4,42 @@ import { z } from 'zod';
 import { cmPer360, equivalentSensitivity, gameProfiles } from '../profiles/gameProfiles';
 import { useAppStore } from '../store/appStore';
 import type { UserConfig } from '../types/config';
+import { calibrationMatchesConfig } from '../engine/InputCalibration';
 
-const schema = z.object({
-  gameProfileId: z.enum(['tactical-a', 'tactical-b', 'generic']),
-  dpi: z.coerce.number().int().min(100).max(6400),
-  sensitivity: z.coerce.number().positive().max(20),
-  resolution: z.string().min(3),
-  browserZoomConfirmed: z.literal(true),
-  refreshRate: z.coerce.number().min(30).max(1000).optional(),
-  mousePollingRate: z.coerce.number().min(125).max(8000).optional(),
-  accelerationDisabled: z.boolean(),
-  firstTest: z.boolean(),
-});
+const resolutionAspect = (resolution: string) => {
+  const match = resolution.match(/^(\d+)[×x](\d+)$/i);
+  return match ? Number(match[1]) / Number(match[2]) : 0;
+};
+const closeTo = (value: number, target: number) => Math.abs(value - target) < 0.01;
+const schema = z
+  .object({
+    gameProfileId: z.enum(['valorant', 'cs2', 'generic']),
+    dpi: z.coerce.number().int().min(100).max(6400),
+    sensitivity: z.coerce.number().positive().max(20),
+    resolution: z.string().min(3),
+    browserZoomConfirmed: z.literal(true),
+    refreshRate: z.coerce.number().min(30).max(1000).optional(),
+    mousePollingRate: z.coerce.number().min(125).max(8000).optional(),
+    accelerationDisabled: z.boolean(),
+    firstTest: z.boolean(),
+    displayMode: z.enum(['native', 'stretched-4-3', 'black-bars-4-3']),
+  })
+  .superRefine((config, context) => {
+    const expectedAspect =
+      config.gameProfileId === 'cs2' && config.displayMode !== 'native' ? 4 / 3 : 16 / 9;
+    if (!closeTo(resolutionAspect(config.resolution), expectedAspect)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['resolution'],
+        message:
+          expectedAspect === 4 / 3
+            ? 'CS2 的 4:3 模式需要选择 4:3 分辨率'
+            : '原生宽屏模式需要选择 16:9 分辨率',
+      });
+    }
+  });
 const defaults: UserConfig = {
-  gameProfileId: 'tactical-a',
+  gameProfileId: 'valorant',
   dpi: 800,
   sensitivity: 0.35,
   resolution: '1920×1080',
@@ -26,20 +48,24 @@ const defaults: UserConfig = {
   mousePollingRate: 1000,
   accelerationDisabled: false,
   firstTest: true,
+  displayMode: 'native',
 };
 const resolutions = [
   '3840×2160',
   '2560×1440',
   '1920×1080',
-  '1680×1050',
   '1600×900',
   '1440×1080',
-  '1440×900',
-  '1280×1024',
   '1280×960',
   '1280×720',
   '1024×768',
 ];
+const wideResolutions = resolutions.filter((resolution) =>
+  closeTo(resolutionAspect(resolution), 16 / 9),
+);
+const fourThreeResolutions = resolutions.filter((resolution) =>
+  closeTo(resolutionAspect(resolution), 4 / 3),
+);
 export function SetupPage() {
   const saved = useAppStore((s) => s.userConfig);
   const save = useAppStore((s) => s.setUserConfig);
@@ -47,8 +73,12 @@ export function SetupPage() {
   const [form, setForm] = useState<UserConfig>(saved ?? defaults);
   const [errors, setErrors] = useState<string[]>([]);
   const profile = gameProfiles[form.gameProfileId];
-  const otherProfile =
-    form.gameProfileId === 'tactical-a' ? gameProfiles['tactical-b'] : gameProfiles['tactical-a'];
+  const otherProfile = form.gameProfileId === 'valorant' ? gameProfiles.cs2 : gameProfiles.valorant;
+  const calibrationIsCurrent = calibrationMatchesConfig(form.inputCalibration, form);
+  const availableResolutions =
+    form.gameProfileId === 'cs2' && form.displayMode !== 'native'
+      ? fourThreeResolutions
+      : wideResolutions;
   const update = (key: keyof UserConfig, value: unknown) =>
     setForm((current) => ({ ...current, [key]: value }));
   const submit = (event: React.FormEvent) => {
@@ -70,10 +100,24 @@ export function SetupPage() {
           <label>
             游戏配置
             <select
+              aria-label="游戏配置"
               value={form.gameProfileId}
-              onChange={(e) => update('gameProfileId', e.target.value)}
+              onChange={(e) => {
+                const gameProfileId = e.target.value as UserConfig['gameProfileId'];
+                setForm((current) => ({
+                  ...current,
+                  gameProfileId,
+                  displayMode: gameProfileId === 'cs2' ? current.displayMode : 'native',
+                  resolution:
+                    gameProfileId === 'cs2' && current.displayMode !== 'native'
+                      ? fourThreeResolutions[0]
+                      : closeTo(resolutionAspect(current.resolution), 16 / 9)
+                        ? current.resolution
+                        : '1920×1080',
+                }));
+              }}
             >
-              {[gameProfiles['tactical-a'], gameProfiles['tactical-b']].map((profile) => (
+              {[gameProfiles.valorant, gameProfiles.cs2].map((profile) => (
                 <option value={profile.id} key={profile.id}>
                   {profile.name}
                 </option>
@@ -92,21 +136,50 @@ export function SetupPage() {
             />
           </label>
           <label>
-            当前游戏灵敏度
+            游戏内灵敏度（直接照抄）
             <input
               type="number"
               min="0.001"
               max="20"
-              step="0.001"
+              step={10 ** -profile.sensitivityPrecision}
               value={form.sensitivity}
               onChange={(e) => update('sensitivity', Number(e.target.value))}
             />
           </label>
+          {form.gameProfileId === 'cs2' && (
+            <label>
+              CS2 画面模式
+              <select
+                aria-label="CS2 画面模式"
+                value={form.displayMode}
+                onChange={(e) => {
+                  const displayMode = e.target.value as UserConfig['displayMode'];
+                  setForm((current) => ({
+                    ...current,
+                    displayMode,
+                    resolution:
+                      displayMode === 'native'
+                        ? '1920×1080'
+                        : closeTo(resolutionAspect(current.resolution), 4 / 3)
+                          ? current.resolution
+                          : fourThreeResolutions[0],
+                  }));
+                }}
+              >
+                <option value="native">原生宽屏</option>
+                <option value="stretched-4-3">4:3 拉伸</option>
+                <option value="black-bars-4-3">4:3 黑边</option>
+              </select>
+              <small>只改变画面投影，不改变 cm/360 或推荐灵敏度。</small>
+            </label>
+          )}
           <label>
             屏幕分辨率
             <select value={form.resolution} onChange={(e) => update('resolution', e.target.value)}>
-              {!resolutions.includes(form.resolution) && <option>{form.resolution}</option>}
-              {resolutions.map((resolution) => (
+              {!availableResolutions.includes(form.resolution) && (
+                <option>{form.resolution}</option>
+              )}
+              {availableResolutions.map((resolution) => (
                 <option key={resolution}>{resolution}</option>
               ))}
             </select>
@@ -140,12 +213,37 @@ export function SetupPage() {
           <div>
             <small>等效 {otherProfile.name}</small>
             <strong>
-              {equivalentSensitivity(form.sensitivity, profile, otherProfile).toFixed(4)}
+              {equivalentSensitivity(form.sensitivity, profile, otherProfile).toFixed(
+                otherProfile.sensitivityPrecision,
+              )}
             </strong>
           </div>
           <p>
-            按相同 DPI 与水平 360° 转身距离匹配；两款游戏 FOV 不同，因此屏幕像素位移不会完全相同。
+            与 Aimlabs 一样直接填写游戏内数值。DPI 只用于计算物理转身距离，不会再次放大训练输入。
           </p>
+        </div>
+        <div className="calibration-card">
+          <div>
+            <small>设备手感校准</small>
+            <strong>
+              {!form.inputCalibration
+                ? '自动匹配已启用'
+                : calibrationIsCurrent
+                  ? '已保存校准，训练开始时验证输入模式'
+                  : '设备参数已变化，请重新校准'}
+            </strong>
+            <p>如果网页和游戏仍有差异，可用游戏里的实际 180° 鼠标距离校准一次。</p>
+          </div>
+          <button
+            className="button ghost"
+            type="button"
+            onClick={() => {
+              save(form);
+              navigate('/calibrate');
+            }}
+          >
+            {form.inputCalibration ? '重新校准' : '开始校准'}
+          </button>
         </div>
         <div className="checks">
           <label>

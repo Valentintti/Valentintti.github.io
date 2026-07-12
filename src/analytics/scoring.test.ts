@@ -25,7 +25,7 @@ describe('sensitivity scoring', () => {
   test('ranks a balanced candidate first', () => {
     const result = scoreCandidates(
       [raw(0.9, 0.9, 520, 0.1), raw(1, 0.8, 500, 0.3), raw(1.1, 0.7, 470, 0.5)],
-      gameProfiles['tactical-a'],
+      gameProfiles.valorant,
     );
     expect(result[0].multiplier).toBe(0.9);
   });
@@ -57,7 +57,7 @@ describe('sensitivity scoring', () => {
   test('refuses adjustment when AB fails', () => {
     const candidates = scoreCandidates(
       [raw(0.9, 0.9, 500, 0.1), raw(0.95, 0.89, 505, 0.12)],
-      gameProfiles['tactical-a'],
+      gameProfiles.valorant,
     );
     expect(buildRecommendation(candidates, 0.35, false, false).decision).toBe('keep');
   });

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppSettings, UserConfig } from '../types/config';
+import { migrateUserConfig, type AppSettings, type UserConfig } from '../types/config';
 import type { LabReport } from '../types/report';
 import type { Session } from '../types/training';
 import {
@@ -12,7 +12,8 @@ import {
   putSession,
 } from '../storage/indexedDb';
 
-const CONFIG_KEY = 'tt-aiming:user-config:v1';
+const CONFIG_KEY = 'tt-aiming:user-config:v2';
+const LEGACY_CONFIG_KEY = 'tt-aiming:user-config:v1';
 const SETTINGS_KEY = 'tt-aiming:settings:v1';
 const read = <T>(key: string): T | null => {
   try {
@@ -21,6 +22,8 @@ const read = <T>(key: string): T | null => {
     return null;
   }
 };
+const readUserConfig = () =>
+  migrateUserConfig(read<unknown>(CONFIG_KEY) ?? read<unknown>(LEGACY_CONFIG_KEY));
 interface AppState {
   userConfig: UserConfig | null;
   settings: AppSettings;
@@ -37,7 +40,7 @@ interface AppState {
   clearAll(): Promise<void>;
 }
 export const useAppStore = create<AppState>((set) => ({
-  userConfig: typeof localStorage === 'undefined' ? null : read<UserConfig>(CONFIG_KEY),
+  userConfig: typeof localStorage === 'undefined' ? null : readUserConfig(),
   settings:
     typeof localStorage === 'undefined'
       ? { reducedMotion: false, soundEnabled: true }

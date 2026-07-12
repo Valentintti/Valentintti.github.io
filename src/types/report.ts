@@ -12,7 +12,7 @@ export interface SensitivityRecommendation {
   fatigueDetected: boolean;
 }
 export interface LabReport {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   id: string;
   createdAt: string;
   gameProfileId: GameProfileId;

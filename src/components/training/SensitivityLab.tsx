@@ -170,7 +170,7 @@ export function SensitivityLab() {
       ),
     );
     const report: LabReport = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       gameProfileId: config.gameProfileId,
