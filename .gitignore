@@ -4,3 +4,6 @@ dist/
 .pnpm-store/
 .DS_Store
 tmp/
+coverage/
+playwright-report/
+test-results/
