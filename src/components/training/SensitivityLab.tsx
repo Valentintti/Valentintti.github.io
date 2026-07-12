@@ -14,6 +14,7 @@ import type { LabReport } from '../../types/report';
 import type { Session } from '../../types/training';
 import { SeededRandom } from '../../engine/TargetSpawner';
 import { TrainingCanvas } from './TrainingCanvas';
+import { TrainingBackButton } from './TrainingBackButton';
 
 type Stage = 'baseline' | 'broad' | 'local' | 'ab' | 'done';
 interface Block {
@@ -186,6 +187,7 @@ export function SensitivityLab() {
     <>
       {resting ? (
         <section className="lab-break">
+          <TrainingBackButton />
           <div>
             <p className="eyebrow">SENSITIVITY LAB · {progress}%</p>
             <h1>{label}</h1>

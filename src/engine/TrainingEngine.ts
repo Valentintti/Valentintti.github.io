@@ -20,6 +20,7 @@ export interface EngineOptions {
   now?: () => number;
   browserZoomConfirmed?: boolean;
   targetRadius?: number;
+  inputScale?: number;
 }
 export interface EngineSnapshot {
   cursor: Point;
@@ -79,8 +80,9 @@ export class TrainingEngine {
   }
   move(dx: number, dy: number, at = this.now()) {
     if (this.paused || !this.target) return;
-    const sx = dx * (this.options.candidateMultiplier ?? 1);
-    const sy = dy * (this.options.candidateMultiplier ?? 1);
+    const scale = (this.options.inputScale ?? 1) * (this.options.candidateMultiplier ?? 1);
+    const sx = dx * scale;
+    const sy = dy * scale;
     this.cursor = {
       x: Math.min(this.options.width, Math.max(0, this.cursor.x + sx)),
       y: Math.min(this.options.height, Math.max(0, this.cursor.y + sy)),

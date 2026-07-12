@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { gameProfiles } from '../profiles/gameProfiles';
+import { cmPer360, equivalentSensitivity, gameProfiles } from '../profiles/gameProfiles';
 import { useAppStore } from '../store/appStore';
 import type { UserConfig } from '../types/config';
 
@@ -27,12 +27,28 @@ const defaults: UserConfig = {
   accelerationDisabled: false,
   firstTest: true,
 };
+const resolutions = [
+  '3840×2160',
+  '2560×1440',
+  '1920×1080',
+  '1680×1050',
+  '1600×900',
+  '1440×1080',
+  '1440×900',
+  '1280×1024',
+  '1280×960',
+  '1280×720',
+  '1024×768',
+];
 export function SetupPage() {
   const saved = useAppStore((s) => s.userConfig);
   const save = useAppStore((s) => s.setUserConfig);
   const navigate = useNavigate();
   const [form, setForm] = useState<UserConfig>(saved ?? defaults);
   const [errors, setErrors] = useState<string[]>([]);
+  const profile = gameProfiles[form.gameProfileId];
+  const otherProfile =
+    form.gameProfileId === 'tactical-a' ? gameProfiles['tactical-b'] : gameProfiles['tactical-a'];
   const update = (key: keyof UserConfig, value: unknown) =>
     setForm((current) => ({ ...current, [key]: value }));
   const submit = (event: React.FormEvent) => {
@@ -57,13 +73,13 @@ export function SetupPage() {
               value={form.gameProfileId}
               onChange={(e) => update('gameProfileId', e.target.value)}
             >
-              {Object.values(gameProfiles).map((profile) => (
+              {[gameProfiles['tactical-a'], gameProfiles['tactical-b']].map((profile) => (
                 <option value={profile.id} key={profile.id}>
                   {profile.name}
                 </option>
               ))}
             </select>
-            <small>仅影响换算展示与评分权重，不使用游戏资产。</small>
+            <small>{profile.conversionSource}</small>
           </label>
           <label>
             鼠标 DPI
@@ -88,7 +104,12 @@ export function SetupPage() {
           </label>
           <label>
             屏幕分辨率
-            <input value={form.resolution} onChange={(e) => update('resolution', e.target.value)} />
+            <select value={form.resolution} onChange={(e) => update('resolution', e.target.value)}>
+              {!resolutions.includes(form.resolution) && <option>{form.resolution}</option>}
+              {resolutions.map((resolution) => (
+                <option key={resolution}>{resolution}</option>
+              ))}
+            </select>
           </label>
           <label>
             显示器刷新率（可选）
@@ -110,6 +131,21 @@ export function SetupPage() {
               }
             />
           </label>
+        </div>
+        <div className="sensitivity-match" aria-live="polite">
+          <div>
+            <small>HIP-FIRE CM/360</small>
+            <strong>{cmPer360(form.dpi, form.sensitivity, profile).toFixed(2)} cm</strong>
+          </div>
+          <div>
+            <small>等效 {otherProfile.name}</small>
+            <strong>
+              {equivalentSensitivity(form.sensitivity, profile, otherProfile).toFixed(4)}
+            </strong>
+          </div>
+          <p>
+            按相同 DPI 与水平 360° 转身距离匹配；两款游戏 FOV 不同，因此屏幕像素位移不会完全相同。
+          </p>
         </div>
         <div className="checks">
           <label>

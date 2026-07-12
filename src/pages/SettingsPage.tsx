@@ -47,7 +47,7 @@ export function SettingsPage() {
         <section className="prose-card">
           <h2>测量限制</h2>
           <ul>
-            <li>网页灵敏度是相对模拟，不等同于游戏引擎的绝对手感。</li>
+            <li>VALORANT 与 CS2 按 hip-fire cm/360 对齐；FOV 与渲染链路差异仍会影响屏幕手感。</li>
             <li>浏览器、操作系统、显示器和鼠标回报率都会影响结果。</li>
             <li>绝对反应时间仅供本机相对参考。</li>
             <li>推荐是统计建议，不是医学或专业电竞诊断。</li>

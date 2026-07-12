@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { TrainingCanvas } from './TrainingCanvas';
+import { TrainingBackButton } from './TrainingBackButton';
 export function FreePractice() {
   const [started, setStarted] = useState(false);
   const [count, setCount] = useState(30);
@@ -23,6 +24,7 @@ export function FreePractice() {
     );
   return (
     <section className="page page-width">
+      <TrainingBackButton />
       <p className="eyebrow">FREE PRACTICE / 自由练习</p>
       <h1>配置热身</h1>
       <div className="free-grid">

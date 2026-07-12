@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TrainingEngine, type EngineSnapshot } from '../../engine/TrainingEngine';
 import { useAppStore } from '../../store/appStore';
+import { gameProfiles, pointerScale } from '../../profiles/gameProfiles';
+import { TrainingBackButton } from './TrainingBackButton';
 import type { TrainingMode } from '../../types/training';
 
 export function TrainingCanvas({
@@ -33,6 +35,10 @@ export function TrainingCanvas({
   const navigate = useNavigate();
   const addSession = useAppStore((s) => s.addSession);
   const config = useAppStore((s) => s.userConfig);
+  const browserZoomConfirmed = config?.browserZoomConfirmed;
+  const inputScale = config
+    ? pointerScale(config.dpi, config.sensitivity, gameProfiles[config.gameProfileId])
+    : 1;
   const [state, setState] = useState<EngineSnapshot>({
     cursor: { x: 0, y: 0 },
     completed: 0,
@@ -57,8 +63,9 @@ export function TrainingCanvas({
       targetCount,
       warmupCount,
       seed,
-      browserZoomConfirmed: config?.browserZoomConfirmed,
+      browserZoomConfirmed,
       targetRadius,
+      inputScale,
     });
     engineRef.current = engine;
     const unsubscribe = engine.subscribe(setState);
@@ -152,7 +159,8 @@ export function TrainingCanvas({
     targetCount,
     warmupCount,
     seed,
-    config?.browserZoomConfirmed,
+    browserZoomConfirmed,
+    inputScale,
     targetRadius,
     lightBackground,
     crosshair,
@@ -173,7 +181,11 @@ export function TrainingCanvas({
     if (!canvas) return;
     try {
       if (!document.fullscreenElement) await canvas.parentElement?.requestFullscreen();
-      await canvas.requestPointerLock();
+      try {
+        await canvas.requestPointerLock({ unadjustedMovement: true });
+      } catch {
+        await canvas.requestPointerLock();
+      }
       if (!startedRef.current) {
         startedRef.current = true;
         engineRef.current?.start();
@@ -186,6 +198,7 @@ export function TrainingCanvas({
   };
   return (
     <div className="trainer">
+      <TrainingBackButton />
       <canvas ref={canvasRef} aria-label="TT Aiming 训练画布" />
       {showStats && (
         <div className="training-hud">

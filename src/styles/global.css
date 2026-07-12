@@ -529,6 +529,34 @@ footer p {
   color: var(--muted);
   margin-top: 7px;
 }
+.sensitivity-match {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #5de4ff55;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #5de4ff0c, #9b7cff0c);
+}
+.sensitivity-match div {
+  display: grid;
+  gap: 6px;
+}
+.sensitivity-match small {
+  color: var(--cyan);
+  font:
+    10px ui-monospace,
+    monospace;
+}
+.sensitivity-match strong {
+  font-size: 1.35rem;
+}
+.sensitivity-match p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 .checks {
   display: grid;
   gap: 12px;
@@ -563,13 +591,33 @@ footer p {
   height: 100%;
   display: block;
 }
+.training-back {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 80;
+  border: 1px solid #5de4ff66;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: #080b10dd;
+  color: var(--ink);
+  font:
+    11px ui-monospace,
+    monospace;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+.training-back:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
 .training-hud {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   height: 64px;
-  padding: 0 24px;
+  padding: 0 24px 0 118px;
   display: flex;
   align-items: center;
   gap: 28px;
@@ -1027,8 +1075,16 @@ th {
   inset: 0;
   z-index: 50;
   background: radial-gradient(circle at center, #151d2a, #07090d 58%);
-  display: grid;
-  place-items: center;
+  overflow: hidden;
+}
+.rhythm-page.track-lofi-circuit {
+  background: radial-gradient(circle at 30% 70%, #293027, #080a0e 62%);
+}
+.rhythm-page.track-synthwave {
+  background: radial-gradient(circle at 50% 80%, #32174f, #080810 60%);
+}
+.rhythm-page.track-hyper-drive {
+  background: radial-gradient(circle at 70% 30%, #30151c, #07090d 58%);
 }
 .rhythm-hud {
   position: absolute;
@@ -1037,7 +1093,7 @@ th {
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 0 25px;
+  padding: 0 25px 0 126px;
   color: var(--muted);
   font:
     11px ui-monospace,
@@ -1047,55 +1103,80 @@ th {
   color: var(--cyan);
   margin-right: auto;
 }
-.rhythm-hud select {
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 5px;
+.rhythm-grade {
+  min-width: 60px;
+  text-align: right;
 }
-.rhythm-target {
-  width: 180px;
-  height: 180px;
+.rhythm-grade.perfect {
+  color: var(--ok);
+}
+.rhythm-grade.good {
+  color: #ffb454;
+}
+.rhythm-grade.miss {
+  color: var(--danger);
+}
+.rhythm-field {
+  position: absolute;
+  inset: 72px 0 150px;
+}
+.rhythm-orb {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2px solid var(--cyan);
-  background: #5de4ff12;
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 0 70px #5de4ff22;
+  border: 1px solid hsl(var(--hue) 90% 72%);
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffffff,
+    hsl(var(--hue) 85% 62%) 18%,
+    hsl(var(--hue) 72% 42%) 66%,
+    transparent 70%
+  );
+  box-shadow: 0 0 22px hsl(var(--hue) 85% 60% / 0.38);
   cursor: pointer;
+  transition:
+    transform 100ms ease,
+    filter 100ms ease;
 }
-.rhythm-target i {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--cyan);
-  box-shadow: 0 0 30px var(--cyan);
+.rhythm-orb:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+  filter: brightness(1.2);
 }
-.rhythm-target span {
-  font:
-    11px ui-monospace,
-    monospace;
-}
-.rhythm-target.perfect {
-  border-color: var(--ok);
-}
-.rhythm-target.good {
-  border-color: #ffb454;
-}
-.rhythm-target.miss {
-  border-color: var(--danger);
-}
-.rhythm-target:disabled {
-  opacity: 0.45;
+.rhythm-orb:disabled {
+  opacity: 0.3;
   cursor: default;
 }
 .rhythm-controls {
   position: absolute;
-  bottom: 40px;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
   text-align: center;
   color: var(--muted);
   font-size: 12px;
+  min-width: min(680px, calc(100vw - 40px));
+}
+.rhythm-options {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rhythm-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rhythm-options select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 9px;
 }
 @media (max-width: 700px) {
   .metrics-grid {
