@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout lang="zh" title="404｜Jingxiang AI Product OS" description="Page not found" alternatePath="/en/">
+  <main id="main" class="not-found">
+    <p>JX.OS / ERROR_404</p>
+    <h1>Signal lost.</h1>
+    <p>这个页面不在当前产品范围内。<br />This page is outside the current product scope.</p>
+    <a class="primary-button" href="/">← 返回系统 / Back to OS</a>
+  </main>
+  <style>
+    .not-found { min-height: 100svh; display: grid; place-content: center; gap: 1.5rem; padding: 2rem; background: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 32px 32px; }
+    .not-found h1 { font-size: clamp(4rem, 12vw, 10rem); letter-spacing: -.08em; line-height: .85; margin: 0; }
+    .not-found p { font-family: var(--mono); color: var(--muted); }
+    .not-found a { justify-self: start; }
+  </style>
+</BaseLayout>

@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectPage from '../../../components/ProjectPage.astro';
+import { projectPath, projects } from '../../../data/content';
+
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+const { project } = Astro.props;
+---
+<BaseLayout lang="en" title={`${project.title.en} | Jingxiang Gao`} description={project.oneLiner.en} alternatePath={projectPath(project.slug, 'zh')}>
+  <ProjectPage project={project} lang="en" />
+</BaseLayout>

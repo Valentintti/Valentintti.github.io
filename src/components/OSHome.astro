@@ -1,0 +1,238 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+import { guidedAnswers, osApps, profile, projectPath, projects } from '../data/content';
+import type { Locale } from '../data/types';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const t = <T extends { zh: string; en: string }>(value: T) => value[lang];
+const isZh = lang === 'zh';
+const homePath = isZh ? '/' : '/en/';
+const resumePath = `/resume/gao-jingxiang-ai-product-manager-${lang}.pdf`;
+---
+
+<main id="main" class="site-shell">
+  <section class="os-stage" aria-labelledby="hero-title">
+    <header class="status-bar">
+      <a href={homePath} class="os-brand" aria-label="Jingxiang AI Product OS home">
+        <span class="status-dot"></span>
+        <span>JINGXIANG / AI PRODUCT OS</span>
+      </a>
+      <div class="status-meta" aria-label={isZh ? '系统状态' : 'System status'}>
+        <span class="status-available"><i></i>{isZh ? '开放 AI 产品机会' : 'Open to AI product roles'}</span>
+        <time data-local-time>--:--</time>
+        <a class="locale-switch" href={isZh ? '/en/' : '/'}>{isZh ? 'EN' : '中文'}</a>
+        <ThemeToggle label={isZh ? '切换明暗主题' : 'Toggle theme'} />
+      </div>
+    </header>
+
+    <div class="desktop-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span>HELLO, I'M</span> / 你好</p>
+        <h1 id="hero-title"><span>{t(profile.name)}</span><br />{isZh ? 'AI 产品经理' : 'AI Product Manager'}</h1>
+        <p class="hero-statement">{t(profile.statement)}</p>
+        <div class="hero-actions">
+          <button class="primary-button" type="button" data-open-app="work">{isZh ? '打开项目档案' : 'Open work archive'} <span>↗</span></button>
+          <a class="text-button" href={resumePath}>{isZh ? '下载简历' : 'Download résumé'} <span>↓</span></a>
+        </div>
+        <div class="proof-strip" aria-label={isZh ? '核心能力摘要' : 'Core proof points'}>
+          <span><strong>03</strong>{isZh ? 'AI 产品项目' : 'AI product cases'}</span>
+          <span><strong>0→1</strong>{isZh ? '完整产品闭环' : 'end-to-end loop'}</span>
+          <span><strong>06</strong>{isZh ? '类数据融合' : 'data sources'}</span>
+        </div>
+      </div>
+
+      <div class="desktop-canvas" aria-label={isZh ? '应用桌面' : 'Application desktop'}>
+        <div class="canvas-note canvas-note--top"><span>NOW</span>{isZh ? '正在把 AI 能力转成可验证的产品决策' : 'Turning AI capability into testable product decisions'}</div>
+        <div class="profile-widget">
+          <div class="profile-image-wrap"><img src="/images/jingxiang-profile.png" alt={t(profile.name)} /></div>
+          <div><span>{isZh ? '产品思维' : 'Product mind'}</span><strong>{isZh ? '构建者本能' : 'Builder instinct'}</strong></div>
+          <div class="widget-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="decision-widget">
+          <span class="widget-kicker">DECISION LOOP</span>
+          <div class="loop-row"><b>01</b><span>{isZh ? '问题定义' : 'Frame'}</span></div>
+          <div class="loop-row"><b>02</b><span>{isZh ? '能力匹配' : 'Fit'}</span></div>
+          <div class="loop-row"><b>03</b><span>{isZh ? '验证迭代' : 'Validate'}</span></div>
+          <div class="loop-progress"><span></span></div>
+        </div>
+        <div class="signal-widget"><span>PM × AI × BUILD</span><strong>Make intelligence<br />useful &amp; accountable.</strong></div>
+        <div class="canvas-note canvas-note--bottom"><span>PRINCIPLE</span>{isZh ? '先测试失败，再讨论智能。' : 'Test failure before claiming intelligence.'}</div>
+      </div>
+    </div>
+
+    <div class="app-grid" aria-label={isZh ? '桌面应用' : 'Desktop apps'}>
+      {osApps.map((app) => (
+        <button class="app-icon" type="button" data-open-app={app.id} style={`--app-accent:${app.accent}`}>
+          <span class="app-icon__tile" aria-hidden="true">{app.icon}</span>
+          <span>{app.name}</span>
+        </button>
+      ))}
+    </div>
+
+    <nav class="dock" aria-label={isZh ? '应用程序坞' : 'Application dock'}>
+      {osApps.sort((a, b) => a.dockOrder - b.dockOrder).map((app) => (
+        <button type="button" data-open-app={app.id} aria-label={`${isZh ? '打开' : 'Open'} ${app.name}`} style={`--app-accent:${app.accent}`}>
+          <span aria-hidden="true">{app.icon}</span><small>{app.name}</small>
+        </button>
+      ))}
+    </nav>
+  </section>
+
+  <section class="building-section section-block" id="building">
+    <div class="section-heading">
+      <p class="eyebrow">CURRENTLY BUILDING / 进行中</p>
+      <h2>{isZh ? '让模型输出成为可追溯的产品判断。' : 'Making model output a traceable product judgement.'}</h2>
+    </div>
+    <article class="current-card">
+      <div class="current-card__meta"><span>FOCUS_01</span><span>2026</span></div>
+      <div class="current-card__body">
+        <div>
+          <p>{isZh ? '研究焦点' : 'Research focus'}</p>
+          <h3>{isZh ? '可解释 AI 决策体验' : 'Explainable AI decision experiences'}</h3>
+        </div>
+        <p>{isZh ? '关注证据呈现、模型边界、异常降级与人类最终判断，探索如何让 AI 建议既有用，又不过度承诺。' : 'Exploring evidence, model boundaries, graceful fallback, and human judgement so AI guidance stays useful without over-promising.'}</p>
+        <div class="current-card__tags"><span>EVALS</span><span>TRUST</span><span>DECISION UX</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="work-section section-block" id="work">
+    <div class="section-heading section-heading--row">
+      <div><p class="eyebrow">RECENTLY MADE / 最近完成</p><h2>{isZh ? '三个产品，三种把 AI 变成行动的方式。' : 'Three products. Three ways to turn AI into action.'}</h2></div>
+      <span class="section-counter">03 CASES</span>
+    </div>
+    <div class="project-list">
+      {projects.map((project) => (
+        <article class="project-card" style={`--project-accent:${project.accent}`}>
+          <div class="project-card__index">{project.index}</div>
+          <div class="project-card__main">
+            <div class="project-card__meta"><span>{t(project.category)}</span><span>{project.period}</span></div>
+            <h3><a href={projectPath(project.slug, lang)}>{t(project.shortTitle)}</a></h3>
+            <p>{t(project.oneLiner)}</p>
+            <div class="project-card__signal">{t(project.signal)}</div>
+          </div>
+          <div class="project-card__aside">
+            <div><small>{isZh ? '产品判断' : 'JUDGEMENT'}</small><p>{t(project.productJudgment)}</p></div>
+            <div class="tag-list">{project.tags.slice(0, 3).map((tag) => <span>{tag}</span>)}</div>
+            <a class="round-link" href={projectPath(project.slug, lang)} aria-label={`${isZh ? '查看案例' : 'View case'} ${t(project.shortTitle)}`}>↗</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="archive-section section-block">
+    <div class="section-heading"><p class="eyebrow">WORK ARCHIVE / 工作档案</p><h2>{isZh ? '我如何做 AI 产品' : 'How I build AI products'}</h2></div>
+    <div class="method-grid">
+      <article><span>01</span><h3>{isZh ? '先定义任务' : 'Frame the task'}</h3><p>{isZh ? '从用户要完成的决定出发，而不是从模型能力倒推场景。' : 'Start from the user decision, not a model looking for a use case.'}</p></article>
+      <article><span>02</span><h3>{isZh ? '匹配能力边界' : 'Match capability'}</h3><p>{isZh ? '明确模型擅长什么、会在哪里失败，以及何时需要规则或人工。' : 'Define what the model can do, where it fails, and when rules or humans take over.'}</p></article>
+      <article><span>03</span><h3>{isZh ? '设计证据与解释' : 'Design evidence'}</h3><p>{isZh ? '让用户看见推荐依据、缺失信息和仍需判断的部分。' : 'Expose recommendation evidence, missing information, and remaining judgement.'}</p></article>
+      <article><span>04</span><h3>{isZh ? '用失败驱动迭代' : 'Iterate on failure'}</h3><p>{isZh ? '用 Bad Case、降级和效果评估检验产品，而不只看演示效果。' : 'Use bad cases, fallbacks, and evaluation—not demo quality—to test the product.'}</p></article>
+    </div>
+  </section>
+
+  <section class="about-section section-block" id="about">
+    <div class="about-intro">
+      <p class="eyebrow">ABOUT.APP / 关于</p>
+      <h2>{isZh ? '数据科学训练，产品判断视角，构建者的手。' : 'Data-science training, product judgement, builder hands.'}</h2>
+      <p>{isZh ? '我在 Monash University 攻读数据科学硕士。相比“能不能做出一个模型”，我更关心它是否解决真实任务、结果是否可解释、失败时系统如何保护用户。' : 'I am completing a Master of Data Science at Monash University. Beyond whether a model can be built, I care whether it solves a real task, whether the result is explainable, and how the system protects users when it fails.'}</p>
+    </div>
+    <div class="about-details">
+      <div><small>{isZh ? '现在' : 'NOW'}</small><strong>Monash University</strong><span>{isZh ? '数据科学硕士 · 2026' : 'Master of Data Science · 2026'}</span></div>
+      <div><small>{isZh ? '产品方法' : 'PRODUCT'}</small><strong>0→1 / JTBD / MVP</strong><span>{isZh ? '研究、取舍、验证、复盘' : 'Discover, decide, validate, learn'}</span></div>
+      <div><small>{isZh ? '构建能力' : 'BUILD'}</small><strong>Vue / FastAPI / SQL</strong><span>{isZh ? 'AI 辅助原型与接口联调' : 'AI-assisted prototyping and integration'}</span></div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div><span>JINGXIANG / AI PRODUCT OS</span><h2>{isZh ? '一起把 AI 变成真正有用的产品。' : 'Let’s turn AI into a genuinely useful product.'}</h2></div>
+    <div class="footer-links"><a href={`mailto:${profile.email}`}>EMAIL ↗</a><a href={profile.linkedin}>LINKEDIN ↗</a><a href={profile.github}>GITHUB ↗</a></div>
+    <p>© 2026 {t(profile.name)} · {isZh ? '用产品思维设计，用构建验证判断。' : 'Designed with product thinking. Validated by building.'}</p>
+  </footer>
+</main>
+
+<div class="dialog-layer" data-dialog-layer>
+  {osApps.map((app) => (
+    <dialog class="os-dialog" data-app-dialog={app.id} aria-labelledby={`dialog-title-${app.id}`}>
+      <div class="window-bar">
+        <div class="window-controls"><button type="button" data-close-dialog aria-label={isZh ? '关闭窗口' : 'Close window'}></button><i></i><i></i></div>
+        <strong id={`dialog-title-${app.id}`}>{app.name}</strong>
+        <span>JX.OS</span>
+      </div>
+      <div class="window-content">
+        {app.id === 'about' && <div class="dialog-about"><p class="eyebrow">IDENTITY / ROLE FIT</p><h2>{t(profile.name)}</h2><h3>{t(profile.title)}</h3><p>{t(profile.statement)}</p><div class="dialog-chip-row"><span>AI PRODUCT 0→1</span><span>DECISION UX</span><span>VIBE CODING</span></div><hr /><p>{isZh ? '我擅长把问题定义、产品设计、原型构建和测试迭代串成一条可解释的产品链路。' : 'I connect problem framing, product design, prototype building, and testing into one explainable product loop.'}</p></div>}
+        {app.id === 'work' && <div class="dialog-work"><p class="eyebrow">CASE ARCHIVE / 03</p>{projects.map((project) => <a href={projectPath(project.slug, lang)}><span>{project.index}</span><div><strong>{t(project.shortTitle)}</strong><small>{t(project.category)}</small></div><b>↗</b></a>)}</div>}
+        {app.id === 'lab' && <div class="dialog-lab"><p class="eyebrow">CURRENT EXPERIMENTS</p><h2>{isZh ? '从原型到产品判断' : 'From prototype to product judgement'}</h2><div class="lab-log"><article><time>NOW</time><div><strong>{isZh ? '可解释 AI 决策体验' : 'Explainable AI decision UX'}</strong><p>{isZh ? '研究如何呈现证据、边界和失败状态。' : 'Exploring evidence, boundaries, and failure states.'}</p></div></article><article><time>BUILD</time><div><strong>Vibe Coding</strong><p>{isZh ? '用可交互 MVP 快速验证关键假设。' : 'Testing critical assumptions with interactive MVPs.'}</p></div></article><article><time>LEARN</time><div><strong>{isZh ? '效果评估与 Bad Case' : 'Evaluation & bad cases'}</strong><p>{isZh ? '把失败样本变成下一轮产品输入。' : 'Turning failure samples into the next product input.'}</p></div></article></div></div>}
+        {app.id === 'toolkit' && <div class="dialog-toolkit"><p class="eyebrow">TOOLKIT / PRODUCT × AI × BUILD</p><div class="toolkit-columns"><div><h3>{isZh ? '产品方法' : 'Product'}</h3><p>JTBD · User Journey · Competitive Research · PRD · MVP / PoC · Metrics · Bad Cases</p></div><div><h3>{isZh ? 'AI 产品' : 'AI product'}</h3><p>Capability Fit · Prompt / Context · Retrieval · Explainability · Evals · Fallbacks · Data Governance</p></div><div><h3>{isZh ? '构建协作' : 'Build'}</h3><p>Vue 3 · FastAPI · Leaflet · SQL Server · Python · Tableau · ECharts · Git · Docker</p></div></div></div>}
+        {app.id === 'resume' && <div class="dialog-resume"><p class="eyebrow">RESUME / PUBLIC-SAFE</p><h2>{isZh ? '一页看懂我的经历' : 'My experience in one page'}</h2><p>{isZh ? '公开版本已移除手机号，保留邮箱、LinkedIn 与 GitHub。' : 'The public version removes the phone number and keeps email, LinkedIn, and GitHub.'}</p><div class="resume-preview"><span>PDF</span><div><strong>{t(profile.name)}</strong><small>{t(profile.title)}</small></div></div><div class="dialog-actions"><a class="primary-button" href={resumePath}>{isZh ? '下载当前语言简历' : 'Download résumé'} ↓</a><a class="text-button" href={`/resume/gao-jingxiang-ai-product-manager-${isZh ? 'en' : 'zh'}.pdf`}>{isZh ? '英文版' : '中文版本'} ↗</a></div></div>}
+        {app.id === 'ask' && <div class="dialog-ask" data-guided-assistant data-lang={lang}><p class="eyebrow">GUIDED PORTFOLIO ASSISTANT</p><h2>{isZh ? '问一个关于我的产品问题' : 'Ask a product question about me'}</h2><p>{isZh ? '答案来自经过审核的作品集内容，不调用模型，也不会编造。' : 'Answers come from reviewed portfolio content. No model calls, no invention.'}</p><div class="suggested-questions">{guidedAnswers.slice(0, 3).map((item) => <button type="button" data-question-id={item.id}>{t(item.question)}</button>)}</div><form class="assistant-form" data-assistant-form><label for={`assistant-input-${lang}`}>{isZh ? '输入关键词或问题' : 'Type a keyword or question'}</label><div><input id={`assistant-input-${lang}`} type="text" placeholder={isZh ? '例如：如何处理 AI 可信度？' : 'e.g. How do you handle AI trust?'} autocomplete="off" /><button type="submit">{isZh ? '发送' : 'Send'} ↗</button></div></form><div class="assistant-answer" data-assistant-answer aria-live="polite"><span>JX.AI</span><p>{isZh ? '你可以先选择上面的一个问题。' : 'Choose one of the questions above to begin.'}</p></div><script is:inline type="application/json" data-answer-data set:html={JSON.stringify(guidedAnswers)} /></div>}
+        {app.id === 'contact' && <div class="dialog-contact"><p class="eyebrow">LET'S CONNECT</p><h2>{isZh ? '想聊 AI 产品？' : 'Want to talk AI products?'}</h2><p>{isZh ? '如果你正在寻找能连接用户问题、模型能力与可交付原型的 AI 产品经理，欢迎联系。' : 'If you need an AI PM who connects user problems, model capability, and shippable prototypes, let’s talk.'}</p><div class="contact-links"><a href={`mailto:${profile.email}`}><span>EMAIL</span><strong>{profile.email}</strong><b>↗</b></a><a href={profile.linkedin}><span>LINKEDIN</span><strong>Jingxiang Gao</strong><b>↗</b></a><a href={profile.github}><span>GITHUB</span><strong>@Valentintti</strong><b>↗</b></a></div></div>}
+      </div>
+    </dialog>
+  ))}
+</div>
+
+<script>
+  const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('[data-app-dialog]'));
+  let trigger: HTMLElement | null = null;
+
+  function closeDialogs(updateHash = true) {
+    dialogs.forEach((dialog) => dialog.open && dialog.close());
+    document.body.classList.remove('dialog-open');
+    if (updateHash && location.hash.startsWith('#app=')) history.pushState({}, '', location.pathname + location.search);
+    trigger?.focus();
+  }
+
+  function openDialog(id: string, updateHash = true) {
+    const dialog = document.querySelector<HTMLDialogElement>(`[data-app-dialog="${id}"]`);
+    if (!dialog) return;
+    dialogs.forEach((item) => item !== dialog && item.open && item.close());
+    if (!dialog.open) dialog.showModal();
+    document.body.classList.add('dialog-open');
+    if (updateHash) history.pushState({ app: id }, '', `${location.pathname}${location.search}#app=${id}`);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-open-app]').forEach((button) => {
+    button.addEventListener('click', () => {
+      trigger = button;
+      openDialog(button.dataset.openApp || '');
+    });
+  });
+  document.querySelectorAll<HTMLElement>('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => closeDialogs()));
+  dialogs.forEach((dialog) => dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) closeDialogs();
+  }));
+  window.addEventListener('popstate', () => {
+    const id = location.hash.match(/^#app=(.+)$/)?.[1];
+    id ? openDialog(id, false) : closeDialogs(false);
+  });
+
+  const initialApp = location.hash.match(/^#app=(.+)$/)?.[1];
+  if (initialApp) openDialog(initialApp, false);
+
+  document.querySelectorAll<HTMLElement>('[data-local-time]').forEach((node) => {
+    const update = () => node.textContent = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    update(); setInterval(update, 60000);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-guided-assistant]').forEach((assistant) => {
+    const lang = assistant.dataset.lang === 'en' ? 'en' : 'zh';
+    const dataNode = assistant.querySelector<HTMLScriptElement>('[data-answer-data]');
+    const answers = JSON.parse(dataNode?.textContent || '[]');
+    const form = assistant.querySelector<HTMLFormElement>('[data-assistant-form]');
+    const input = form?.querySelector<HTMLInputElement>('input');
+    const output = assistant.querySelector<HTMLElement>('[data-assistant-answer] p');
+    const render = (item?: any) => {
+      if (!output) return;
+      output.textContent = item ? item.answer[lang] : (lang === 'zh' ? '我没有经过审核的对应答案。请尝试“0→1”“可信度”“MVP”或选择推荐问题。' : 'I do not have a reviewed answer for that. Try “0→1”, “trust”, “MVP”, or choose a suggested question.');
+    };
+    assistant.querySelectorAll<HTMLButtonElement>('[data-question-id]').forEach((button) => button.addEventListener('click', () => render(answers.find((item: any) => item.id === button.dataset.questionId))));
+    form?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = input?.value.toLowerCase().trim() || '';
+      const item = answers.find((answer: any) => answer.keywords[lang].some((keyword: string) => query.includes(keyword.toLowerCase())));
+      render(item);
+    });
+  });
+</script>

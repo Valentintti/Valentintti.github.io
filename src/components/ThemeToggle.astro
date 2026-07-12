@@ -1,0 +1,17 @@
+---
+const { label = 'Theme' } = Astro.props;
+---
+<button class="theme-toggle" type="button" aria-label={label} data-theme-toggle>
+  <span aria-hidden="true" class="theme-toggle__sun">☼</span>
+  <span aria-hidden="true" class="theme-toggle__moon">◐</span>
+</button>
+
+<script>
+  document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('jx-theme', next);
+    });
+  });
+</script>
