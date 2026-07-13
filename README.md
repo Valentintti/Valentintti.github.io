@@ -12,12 +12,18 @@
 - IndexedDB 本地历史、趋势与通俗的数据备份/恢复
 - 可配置自由练习，以及支持 YouTube 链接和本地音频的自由音乐点球训练
 
-## 本地运行
+## 环境与安装
 
-要求 Node.js 22 与 pnpm。
+推荐 Node.js 22.12 或更高的 22.x LTS 版本，并使用 pnpm 10。仓库当前锁文件格式为
+`lockfileVersion: 9.0`；CI 固定使用 Node.js 22 和 pnpm 10。
 
 ```bash
 pnpm install
+```
+
+## 启动开发环境
+
+```bash
 pnpm dev
 ```
 
@@ -35,6 +41,33 @@ pnpm test:e2e
 ```
 
 示例报告路径：`/report/demo`。E2E 通过浏览器测试适配器替代全屏与 Pointer Lock 权限弹窗，生产代码不包含缩短训练的公开开关。
+
+## 构建与预览
+
+```bash
+pnpm build
+pnpm preview
+```
+
+`pnpm build` 会先执行 TypeScript 检查，再生成 `dist`，最后复制 `index.html` 为
+`404.html`，用于 GitHub Pages 的 SPA 深层链接回退。
+
+## 环境变量
+
+当前版本不读取任何环境变量，也不需要 API Key。YouTube 音乐使用官方 IFrame API，直接加载用户主动提供的视频或歌单链接；项目没有 YouTube Data API 搜索功能。
+
+如果后续引入环境变量，只能把变量名称和示例占位符写入文档或 `.env.example`，不得提交 `.env`、密钥、Token 或密码。
+
+## 推荐演示流程
+
+1. 打开首页，确认无本地设置时只显示“演示数据 · 不是你的结果”。
+2. 进入 `/setup`，选择 VALORANT 或 CS2，填写 DPI、游戏灵敏度、分辨率并确认 100% 缩放。
+3. 可选进入 `/calibrate` 完成左右两遍设备匹配。
+4. 在 `/train/challenge` 完成 30 球挑战并查看单局结果和历史记录。
+5. 打开 `/report/demo` 快速验收完整报告图表；真实 Sensitivity Lab 需要完成 13 组、156 个目标。
+6. 在 `/train/rhythm` 粘贴可嵌入的 YouTube 链接，或选择本地音频进行自由音乐点球。
+
+更完整的真实状态、功能矩阵与架构说明见 [PROJECT_HANDOFF.md](./PROJECT_HANDOFF.md)、[FEATURE_MATRIX.md](./FEATURE_MATRIX.md) 和 [ARCHITECTURE.md](./ARCHITECTURE.md)。
 
 ## 数据与算法
 
@@ -58,6 +91,10 @@ pnpm test:e2e
 - 过冲、欠冲与修正次数采用可解释的简化算法，不能替代高频原始输入设备测量。
 - Safari 与 Firefox 不在 MVP 正式验收范围；移动端只能浏览，不能训练。
 - 应用不包含游戏角色、地图、Logo、音乐、枪声或其他官方游戏素材。
+- 自由练习中的“训练时长”目前只显示计划值，不会自动结束训练。
+- 推荐报告的“代表性轨迹”目前是静态示意图，不是从真实会话中选择的轨迹。
+- 当前没有自然语言 Agent、TrainingPreset、英雄主题、准星代码导入、VALDB 集成或瞄点视频检索。
+- 自动化测试会模拟 Pointer Lock、全屏和媒体播放；真实鼠标、Chrome/Edge 权限与 YouTube 可嵌入性仍需人工验证。
 
 ## 部署
 
