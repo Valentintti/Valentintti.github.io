@@ -34,8 +34,8 @@ export function SettingsPage() {
           </label>
           <label className="setting-row">
             <span>
-              <b>原创节拍声音</b>
-              <small>只影响 Rhythm Click 的 Web Audio 合成音。</small>
+              <b>音乐默认声音</b>
+              <small>关闭后 Free Music Aim 的歌曲初始音量为 0，仍可在播放器中调整。</small>
             </span>
             <input
               type="checkbox"
@@ -63,6 +63,7 @@ export function SettingsPage() {
         <h2>你的轨迹留在浏览器里</h2>
         <p>
           设置和训练轨迹都保存在当前浏览器。除非你主动下载数据备份，TT Aiming 不会上传这些数据。
+          只有当你主动加载 YouTube 链接时，页面才会连接 YouTube；本地音乐文件不会离开设备。
         </p>
         <div className="actions">
           <Link className="button primary" to="/setup">
