@@ -8,6 +8,34 @@
 
 本文件只描述当前仓库中已经存在的代码。没有把规划中的 Agent、英雄主题或其他设想写成已实现功能。
 
+## 仓库、分支与部署地址
+
+| 项目               | 当前值                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| GitHub 仓库        | [Valentintti/Valentintti.github.io](https://github.com/Valentintti/Valentintti.github.io) |
+| 远程部署分支       | `main`                                                                                    |
+| 本次交接审计分支   | `codex/publish-edpi-20260713`                                                             |
+| 网站部署地址       | [https://valentintti.github.io/](https://valentintti.github.io/)                          |
+| 审计时远端应用提交 | `55c22a74672e6b4828bfc753629177ab1ef414b8`                                                |
+
+截图在 2026-07-13 使用当前已通过 `pnpm build` 的生产预览生成。GitHub Pages 在线连接在截图工具中超时，因此截图来源标注为本地生产预览；页面代码和构建资源与审计时已部署应用一致。
+
+### 首页
+
+![TT Aiming 首页](docs/screenshots/home.png)
+
+### 训练页
+
+训练页截图选用 Free Music Aim，用于同时展示训练目标区域、实时统计和音乐侧栏。
+
+![TT Aiming 训练页](docs/screenshots/training.png)
+
+### 报告页
+
+报告页使用公开演示路径 `/report/demo`，内容是明确标注用途的模拟报告，不是用户真实训练结果。
+
+![TT Aiming 报告页](docs/screenshots/report.png)
+
 ## 1. 当前产品定位
 
 TT Aiming 是一个中文优先、桌面浏览器优先的 FPS 点球训练和灵敏度相对评估工具。核心定位是：

@@ -2,6 +2,13 @@
 
 网页端 FPS 灵敏度校准与原创几何点球训练助手。应用通过 Canvas 2D、Pointer Lock 和本机稳健统计，在候选相对倍率之间进行盲测，并输出可解释的灵敏度建议。
 
+## 项目地址
+
+- GitHub 仓库：[Valentintti/Valentintti.github.io](https://github.com/Valentintti/Valentintti.github.io)
+- 部署分支：`main`
+- 当前网站：[https://valentintti.github.io/](https://valentintti.github.io/)
+- 本次交接审计分支：`codex/publish-edpi-20260713`
+
 ## 功能
 
 - 2 个热身目标 + 30 个计分目标的标准挑战
