@@ -77,6 +77,7 @@ export class TrainingEngine {
   resize(width: number, height: number) {
     if (width > 0) this.options.width = width;
     if (height > 0) this.options.height = height;
+    if (this.target) this.syncCursorProjection();
   }
   subscribe(listener: (state: EngineSnapshot) => void) {
     this.listeners.add(listener);
@@ -115,16 +116,37 @@ export class TrainingEngine {
       this.options.candidateMultiplier ?? 1,
     );
     const previousCursor = this.cursor;
+    const projectionOptions = this.projectionOptions();
+    const viewport = projectionViewport(
+      this.options.width,
+      this.options.height,
+      this.options.displayMode ?? 'native',
+    );
+    const center = this.projectionCenter();
+    const yawLimit = Math.abs(
+      screenPointToAngularOffset({ x: viewport.x + viewport.width, y: center.y }, projectionOptions)
+        .yawDeg,
+    );
+    const pitchLimit = Math.abs(
+      screenPointToAngularOffset({ x: center.x, y: viewport.y }, projectionOptions).pitchDeg,
+    );
+    const yawOffset = Math.max(
+      -yawLimit,
+      Math.min(yawLimit, this.camera.yawDeg + dx * gain - this.trialCameraStart.yawDeg),
+    );
+    const pitchOffset = Math.max(
+      -pitchLimit,
+      Math.min(pitchLimit, this.camera.pitchDeg - dy * gain - this.trialCameraStart.pitchDeg),
+    );
     this.camera = {
-      yawDeg: this.camera.yawDeg + dx * gain,
-      pitchDeg: Math.max(-89, Math.min(89, this.camera.pitchDeg - dy * gain)),
+      yawDeg: this.trialCameraStart.yawDeg + yawOffset,
+      pitchDeg: this.trialCameraStart.pitchDeg + pitchOffset,
     };
     const projectedAim = projectAngularTarget(
       this.camera,
       this.trialCameraStart,
       this.projectionOptions(),
     );
-    const center = this.projectionCenter();
     this.cursor = { x: projectedAim.x - center.x, y: projectedAim.y - center.y };
     this.movement += Math.hypot(this.cursor.x - previousCursor.x, this.cursor.y - previousCursor.y);
     if (this.firstMovementAt === undefined && this.movement >= 4) this.firstMovementAt = at;
@@ -140,10 +162,10 @@ export class TrainingEngine {
   }
   click(at = this.now()) {
     if (this.paused || !this.target) return;
-    const projected = this.projectedTarget();
-    const center = this.projectionCenter();
-    const distance = Math.hypot(projected.x - center.x, projected.y - center.y);
-    this.complete(distance <= projected.radius, false, undefined, at);
+    const target = this.projectedTarget();
+    const cursor = this.projectedCursor();
+    const distance = Math.hypot(cursor.x - target.x, cursor.y - target.y);
+    this.complete(distance <= target.radius, false, undefined, at);
   }
   tick(at = this.now()) {
     if (!this.paused && this.target?.expiresAt && at >= this.target.expiresAt)
@@ -193,14 +215,12 @@ export class TrainingEngine {
         this.projectionOptions(),
       ).yawDeg,
     );
-    this.trialCameraStart = { ...this.camera };
-    this.cursor = { x: 0, y: 0 };
     this.target = {
       ...screenTarget,
       x: screenTarget.x - center.x,
       y: screenTarget.y - center.y,
-      yawDeg: this.camera.yawDeg + angularOffset.yawDeg,
-      pitchDeg: this.camera.pitchDeg + angularOffset.pitchDeg,
+      yawDeg: this.trialCameraStart.yawDeg + angularOffset.yawDeg,
+      pitchDeg: this.trialCameraStart.pitchDeg + angularOffset.pitchDeg,
       angularRadiusDeg: angularRadius,
     };
     this.targetStart = { ...this.cursor };
@@ -218,9 +238,14 @@ export class TrainingEngine {
     const total = this.options.targetCount + (this.options.warmupCount ?? 0);
     const warmup = this.trials.length < (this.options.warmupCount ?? 0);
     const projected = this.projectedTarget();
-    const center = this.projectionCenter();
-    const error = { x: center.x - projected.x, y: center.y - projected.y };
+    const cursor = this.projectedCursor();
+    const error = { x: cursor.x - projected.x, y: cursor.y - projected.y };
     const distance = Math.hypot(error.x, error.y);
+    const angularError = projectAngularTarget(
+      { yawDeg: this.target.yawDeg ?? 0, pitchDeg: this.target.pitchDeg ?? 0 },
+      this.camera,
+      this.projectionOptions(),
+    );
     const clicked = !timedOut && !excludedReason;
     this.trials.push({
       id: crypto.randomUUID(),
@@ -242,7 +267,7 @@ export class TrainingEngine {
             distanceToCenter: distance,
             normalizedError: distance / this.target.radius,
             hit,
-            angularErrorDeg: Math.hypot(projected.yawDeltaDeg, projected.pitchDeltaDeg),
+            angularErrorDeg: Math.hypot(angularError.yawDeltaDeg, angularError.pitchDeltaDeg),
           }
         : undefined,
       excludedReason: excludedReason ?? (warmup ? 'warmup' : undefined),
@@ -319,9 +344,19 @@ export class TrainingEngine {
     if (!this.target) throw new Error('No active target');
     const projected = projectAngularTarget(
       { yawDeg: this.target.yawDeg ?? 0, pitchDeg: this.target.pitchDeg ?? 0 },
-      this.camera,
+      this.trialCameraStart,
       this.projectionOptions(),
     );
     return { ...this.target, ...projected };
+  }
+
+  private projectedCursor() {
+    return projectAngularTarget(this.camera, this.trialCameraStart, this.projectionOptions());
+  }
+
+  private syncCursorProjection() {
+    const projected = this.projectedCursor();
+    const center = this.projectionCenter();
+    this.cursor = { x: projected.x - center.x, y: projected.y - center.y };
   }
 }

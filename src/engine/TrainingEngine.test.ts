@@ -51,7 +51,7 @@ describe('TrainingEngine', () => {
     expect(engine.finish().trials[0].excludedReason).toBe('pointer_lock_lost');
     expect(engine.snapshot().target).toBeUndefined();
   });
-  test('keeps the crosshair fixed while a rightward move shifts the target left', () => {
+  test('keeps the target fixed while a rightward move shifts the crosshair right', () => {
     const engine = new TrainingEngine({
       width: 1920,
       height: 1080,
@@ -64,8 +64,43 @@ describe('TrainingEngine', () => {
     const before = engine.snapshot().target!;
     engine.move(20, 0);
     const after = engine.snapshot().target!;
-    expect(after.x).toBeLessThan(before.x);
+    expect(after.x).toBeCloseTo(before.x);
     expect(engine.snapshot().cursor.x).toBeGreaterThan(0);
+  });
+  test('keeps the crosshair position when the next target appears', () => {
+    const engine = new TrainingEngine({
+      width: 1920,
+      height: 1080,
+      mode: 'challenge',
+      targetCount: 2,
+      seed: 12,
+      ...input,
+    });
+    engine.start();
+    engine.move(20, 0);
+    const beforeClick = engine.snapshot().cursor;
+
+    engine.click();
+
+    expect(engine.snapshot().cursor).toEqual(beforeClick);
+    expect(engine.snapshot().target).toBeDefined();
+  });
+  test('stops the crosshair at the viewport edge instead of wrapping around', () => {
+    const engine = new TrainingEngine({
+      width: 1000,
+      height: 700,
+      mode: 'challenge',
+      targetCount: 1,
+      ...input,
+    });
+    engine.start();
+    engine.move(1_000_000, 0);
+    const atEdge = engine.snapshot().cursor.x;
+    engine.move(1_000_000, 0);
+    expect(engine.snapshot().cursor.x).toBeCloseTo(atEdge);
+
+    engine.move(-10, 0);
+    expect(engine.snapshot().cursor.x).toBeLessThan(atEdge);
   });
   test('updates projection and session dimensions after fullscreen-style resizing', () => {
     const engine = new TrainingEngine({
@@ -88,7 +123,7 @@ describe('TrainingEngine', () => {
       viewportHeight: 900,
     });
   });
-  test('stores the same perspective error used by fixed-crosshair hit detection', () => {
+  test('stores the same perspective error used by moving-crosshair hit detection', () => {
     const engine = new TrainingEngine({
       width: 1920,
       height: 1080,

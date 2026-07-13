@@ -130,7 +130,7 @@ const projectionGeometry = ({
   };
 };
 
-/** Project a world-angle target into the fixed-centre-crosshair canvas. */
+/** Project an angular point into the selected game/display canvas. */
 export const projectAngularTarget = (
   target: CameraAngles,
   camera: CameraAngles,

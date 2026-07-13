@@ -130,8 +130,8 @@ export function TrainingCanvas({
         context.fill();
       }
       const c = {
-        x: viewport.x + viewport.width / 2,
-        y: viewport.y + viewport.height / 2,
+        x: viewport.x + viewport.width / 2 + snapshot.cursor.x,
+        y: viewport.y + viewport.height / 2 + snapshot.cursor.y,
       };
       context.strokeStyle = lightBackground ? '#071018' : '#f3f7fb';
       context.fillStyle = context.strokeStyle;
