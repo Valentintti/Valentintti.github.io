@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 import {
   angularGain,
   cmPer360,
+  effectiveDpi,
   equivalentSensitivity,
+  estimatedEdpiInputFactor,
   gameProfiles,
   pointerScale,
   resolveGameProfile,
@@ -31,12 +33,17 @@ describe('game sensitivity profiles', () => {
     expect(resolveGameProfile('cs2')).toBe(cs2);
   });
 
-  test('runtime angular gain does not include DPI', () => {
+  test('calculates eDPI and uses it for the uncalibrated runtime estimate', () => {
     const gain = angularGain(0.4, valorant);
+    const sameEdpiGain = angularGain(0.2, valorant, estimatedEdpiInputFactor(1600));
 
+    expect(effectiveDpi(800, 0.4)).toBe(320);
+    expect(estimatedEdpiInputFactor(800)).toBe(1);
+    expect(estimatedEdpiInputFactor(1600)).toBe(2);
     expect(gain).toBeCloseTo(0.028, 10);
-    expect(pointerScale(400, 0.4, valorant)).toBe(gain);
-    expect(pointerScale(3200, 0.4, valorant)).toBe(gain);
+    expect(pointerScale(400, 0.4, valorant)).toBeCloseTo(gain / 2, 10);
+    expect(pointerScale(1600, 0.4, valorant)).toBeCloseTo(gain * 2, 10);
+    expect(sameEdpiGain).toBeCloseTo(gain, 10);
     expect(angularGain(equivalentSensitivity(0.4, valorant, cs2), cs2)).toBeCloseTo(gain, 10);
   });
 

@@ -126,6 +126,7 @@ const environmentSchema = z
     mousePollingRate: finiteNumber.positive().optional(),
     rawInputMode: z.enum(['unknown', 'raw', 'compatibility']).optional(),
     calibrationFactor: finiteNumber.positive().optional(),
+    inputScalingMode: z.enum(['edpi_estimate', 'calibrated']).optional(),
     horizontalFovDeg: finiteNumber.positive().optional(),
     displayMode: z.enum(['native', 'stretched-4-3', 'black-bars-4-3']).optional(),
   })

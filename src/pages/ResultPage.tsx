@@ -33,6 +33,12 @@ export function ResultPage() {
           <p>浏览器未提供原始鼠标增量，跨应用手感可能存在偏差；相对训练结果仍可参考。</p>
         </div>
       )}
+      {session.environment.inputScalingMode === 'edpi_estimate' && (
+        <div className="notice input-warning" role="note">
+          <b>本次按 eDPI 估算鼠标输入</b>
+          <p>当前 DPI 已参与准心速度；如仍与游戏手感有偏差，请在设置页完成一次设备匹配。</p>
+        </div>
+      )}
       <div className="metrics-grid">
         <article>
           <small>命中率</small>

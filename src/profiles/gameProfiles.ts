@@ -86,6 +86,17 @@ export const resolveGameProfile = (
 export const cmPer360 = (dpi: number, sensitivity: number, profile: GameProfile) =>
   914.4 / (dpi * sensitivity * profile.yawDegreesPerCount);
 
+export const EDPI_REFERENCE_DPI = 800;
+
+export const effectiveDpi = (dpi: number, sensitivity: number) => dpi * sensitivity;
+
+/**
+ * Browser input has no cross-browser hardware-DPI contract. Before the user
+ * completes physical calibration, normalize the entered eDPI around the
+ * app's 800-DPI reference so changing DPI changes the runtime aim speed.
+ */
+export const estimatedEdpiInputFactor = (dpi: number) => dpi / EDPI_REFERENCE_DPI;
+
 export const equivalentSensitivity = (
   sensitivity: number,
   source: GameProfile,
@@ -93,9 +104,9 @@ export const equivalentSensitivity = (
 ) => sensitivity * (source.yawDegreesPerCount / target.yawDegreesPerCount);
 
 /**
- * Degrees of virtual-camera rotation per Pointer Lock movement unit.
- * DPI deliberately does not participate here: it is already reflected in the
- * movement reported by the browser and is used only for physical cm/360 output.
+ * Degrees of virtual-camera rotation per Pointer Lock movement unit. The
+ * inputFactor is either the eDPI estimate above or a physical calibration that
+ * maps the browser's reported units back to mouse device counts.
  */
 export const angularGain = (
   sensitivity: number,
@@ -105,13 +116,13 @@ export const angularGain = (
 ) => sensitivity * profile.yawDegreesPerCount * calibrationFactor * candidateMultiplier;
 
 /**
- * @deprecated Use angularGain. Kept while call sites migrate from the old
- * pixel-scale API; the dpi argument is intentionally ignored.
+ * @deprecated Use angularGain with a runtime input factor. Kept for callers
+ * that need the uncalibrated eDPI estimate.
  */
 export const pointerScale = (
-  _dpi: number,
+  dpi: number,
   sensitivity: number,
   profile: GameProfile,
-  calibrationFactor = 1,
+  inputFactor = estimatedEdpiInputFactor(dpi),
   candidateMultiplier = 1,
-) => angularGain(sensitivity, profile, calibrationFactor, candidateMultiplier);
+) => angularGain(sensitivity, profile, inputFactor, candidateMultiplier);

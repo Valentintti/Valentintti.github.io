@@ -60,6 +60,9 @@ export function ReportPage() {
   const compatibilityInput = sessions
     .filter((session) => report.sessionIds.includes(session.id))
     .some((session) => session.environment.rawInputMode === 'compatibility');
+  const estimatedInput = sessions
+    .filter((session) => report.sessionIds.includes(session.id))
+    .some((session) => session.environment.inputScalingMode === 'edpi_estimate');
   const coach = new RuleBasedCoachProvider();
   void coach.generateSummary({ candidate: best });
   return (
@@ -105,6 +108,12 @@ export function ReportPage() {
         <div className="notice input-warning" role="note">
           <b>报告包含兼容输入数据</b>
           <p>当前浏览器未能提供原始鼠标增量，推荐倍率可用于相对比较，跨应用手感可能存在偏差。</p>
+        </div>
+      )}
+      {estimatedInput && (
+        <div className="notice input-warning" role="note">
+          <b>报告包含 eDPI 估算输入</b>
+          <p>推荐值仍使用游戏内灵敏度；完成设备匹配后复测，可进一步减少浏览器输入单位偏差。</p>
         </div>
       )}
       <section className="report-section">

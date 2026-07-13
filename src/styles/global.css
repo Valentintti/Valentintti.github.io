@@ -531,7 +531,7 @@ footer p {
 }
 .sensitivity-match {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding: 18px;
   border: 1px solid #5de4ff55;
@@ -683,6 +683,9 @@ footer p {
 }
 @media (max-width: 700px) {
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .sensitivity-match {
     grid-template-columns: 1fr;
   }
   .calibration-card,

@@ -34,6 +34,22 @@ describe('TrainingEngine', () => {
     engine.click();
     expect(engine.finish().trials[0].excludedReason).toBe('warmup');
   });
+  test('records whether runtime input used an eDPI estimate or device calibration', () => {
+    const engine = new TrainingEngine({
+      width: 1000,
+      height: 700,
+      mode: 'challenge',
+      targetCount: 1,
+      ...input,
+    });
+    engine.setInputMode('raw', 0.97, 'calibrated');
+    engine.start();
+    expect(engine.finish().environment).toMatchObject({
+      rawInputMode: 'raw',
+      calibrationFactor: 0.97,
+      inputScalingMode: 'calibrated',
+    });
+  });
   test('invalidates an interrupted trial', () => {
     let now = 0;
     vi.stubGlobal('crypto', { randomUUID: () => `id-${now}` });

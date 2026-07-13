@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TrainingEngine, type EngineSnapshot } from '../../engine/TrainingEngine';
 import { useAppStore } from '../../store/appStore';
-import { resolveGameProfile } from '../../profiles/gameProfiles';
+import { effectiveDpi, resolveGameProfile } from '../../profiles/gameProfiles';
 import { projectionViewport } from '../../engine/GameProjection';
-import { calibrationIsValidForInput, validCalibrationFactor } from '../../engine/InputCalibration';
+import { calibrationIsValidForInput, runtimeInputFactor } from '../../engine/InputCalibration';
 import { requestTrainingPointerLock } from '../../engine/PointerLockAdapter';
 import { TrainingBackButton } from './TrainingBackButton';
 import type { RawInputMode } from '../../types/config';
@@ -42,6 +42,7 @@ export function TrainingCanvas({
   const browserZoomConfirmed = config?.browserZoomConfirmed;
   const profile = resolveGameProfile(config?.gameProfileId);
   const sensitivity = config?.sensitivity ?? 0.35;
+  const edpi = effectiveDpi(config?.dpi ?? 800, sensitivity);
   const displayMode = config?.displayMode ?? 'native';
   const resolutionParts = config?.resolution.match(/^(\d+)[×x](\d+)$/i);
   const resolutionAspectRatio = resolutionParts
@@ -221,9 +222,14 @@ export function TrainingCanvas({
       if (!document.fullscreenElement) await canvas.parentElement?.requestFullscreen();
       const bounds = canvas.getBoundingClientRect();
       engineRef.current?.resize(bounds.width, bounds.height);
+      const calibrated = config ? calibrationIsValidForInput(config, mode) : false;
       setRawInputMode(mode);
-      setCalibrationApplied(config ? calibrationIsValidForInput(config, mode) : false);
-      engineRef.current?.setInputMode(mode, config ? validCalibrationFactor(config, mode) : 1);
+      setCalibrationApplied(calibrated);
+      engineRef.current?.setInputMode(
+        mode,
+        config ? runtimeInputFactor(config, mode) : 1,
+        calibrated ? 'calibrated' : 'edpi_estimate',
+      );
       if (!startedRef.current) {
         startedRef.current = true;
         engineRef.current?.start();
@@ -255,11 +261,8 @@ export function TrainingCanvas({
                 : '输入待检测'}
           </span>
           <span className={calibrationApplied ? 'input-mode' : 'input-mode warning'}>
-            {rawInputMode === 'unknown'
-              ? 'DPI 匹配待验证'
-              : calibrationApplied
-                ? '设备 DPI 已匹配'
-                : '设备 DPI 待匹配'}
+            eDPI {Number.isInteger(edpi) ? edpi : edpi.toFixed(2)} ·{' '}
+            {rawInputMode === 'unknown' ? '待应用' : calibrationApplied ? '设备已匹配' : '估算模式'}
           </span>
           <span>Esc 退出</span>
         </div>

@@ -1,4 +1,5 @@
 import type { InputCalibration, RawInputMode, UserConfig } from '../types/config';
+import { estimatedEdpiInputFactor } from '../profiles/gameProfiles';
 
 export const calibrationVariation = ([first, second]: [number, number]) => {
   const average = (Math.abs(first) + Math.abs(second)) / 2;
@@ -36,15 +37,18 @@ export function calibrationIsValidForInput(
   );
 }
 
-export function validCalibrationFactor(
+export function runtimeInputFactor(
   config: UserConfig,
   rawInputMode: RawInputMode,
   userAgent = navigator.userAgent,
 ) {
   return calibrationIsValidForInput(config, rawInputMode, userAgent)
     ? config.inputCalibration!.factor
-    : 1;
+    : estimatedEdpiInputFactor(config.dpi);
 }
+
+/** @deprecated Prefer runtimeInputFactor, which describes both possible paths. */
+export const validCalibrationFactor = runtimeInputFactor;
 
 export const calibrationMatchesConfig = (
   calibration: InputCalibration | undefined,

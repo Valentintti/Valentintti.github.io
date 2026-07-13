@@ -66,6 +66,7 @@ export interface EnvironmentInfo {
   mousePollingRate?: number;
   rawInputMode?: 'unknown' | 'raw' | 'compatibility';
   calibrationFactor?: number;
+  inputScalingMode?: 'edpi_estimate' | 'calibrated';
   horizontalFovDeg?: number;
   displayMode?: 'native' | 'stretched-4-3' | 'black-bars-4-3';
 }

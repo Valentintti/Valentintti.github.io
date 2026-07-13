@@ -34,6 +34,7 @@ export interface EngineOptions {
   gameProfile: GameProfile;
   sensitivity: number;
   calibrationFactor?: number;
+  inputScalingMode?: 'edpi_estimate' | 'calibrated';
   displayMode?: DisplayMode;
   rawInputMode?: RawInputMode;
   refreshRate?: number;
@@ -70,9 +71,14 @@ export class TrainingEngine {
     this.spawner = new TargetSpawner(new SeededRandom(options.seed ?? 42));
     this.cursor = { x: 0, y: 0 };
   }
-  setInputMode(rawInputMode: Exclude<RawInputMode, 'unknown'>, calibrationFactor = 1) {
+  setInputMode(
+    rawInputMode: Exclude<RawInputMode, 'unknown'>,
+    calibrationFactor = 1,
+    inputScalingMode: 'edpi_estimate' | 'calibrated' = 'edpi_estimate',
+  ) {
     this.options.rawInputMode = rawInputMode;
     this.options.calibrationFactor = calibrationFactor;
+    this.options.inputScalingMode = inputScalingMode;
   }
   resize(width: number, height: number) {
     if (width > 0) this.options.width = width;
@@ -303,6 +309,7 @@ export class TrainingEngine {
         pointerLockUsed: true,
         rawInputMode: this.options.rawInputMode ?? 'unknown',
         calibrationFactor: this.options.calibrationFactor ?? 1,
+        inputScalingMode: this.options.inputScalingMode ?? 'edpi_estimate',
         horizontalFovDeg: horizontalFovDegrees(
           this.options.gameProfile,
           this.options.displayMode ?? 'native',

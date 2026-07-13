@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { cmPer360, equivalentSensitivity, gameProfiles } from '../profiles/gameProfiles';
+import {
+  cmPer360,
+  effectiveDpi,
+  equivalentSensitivity,
+  gameProfiles,
+} from '../profiles/gameProfiles';
 import { useAppStore } from '../store/appStore';
 import type { UserConfig } from '../types/config';
 import { calibrationMatchesConfig } from '../engine/InputCalibration';
@@ -208,6 +213,14 @@ export function SetupPage() {
         </div>
         <div className="sensitivity-match" aria-live="polite">
           <div>
+            <small>eDPI · DPI × 游戏灵敏度</small>
+            <strong>
+              {Number.isInteger(effectiveDpi(form.dpi, form.sensitivity))
+                ? effectiveDpi(form.dpi, form.sensitivity)
+                : effectiveDpi(form.dpi, form.sensitivity).toFixed(2)}
+            </strong>
+          </div>
+          <div>
             <small>HIP-FIRE CM/360</small>
             <strong>{cmPer360(form.dpi, form.sensitivity, profile).toFixed(2)} cm</strong>
           </div>
@@ -220,8 +233,9 @@ export function SetupPage() {
             </strong>
           </div>
           <p>
-            与 Aimlabs 一样直接填写游戏内数值。DPI 用于 cm/360 和设备校准；原始计数模式不会重复乘算
-            DPI。
+            训练速度会随 eDPI 直接变化。未完成设备匹配时，网页以 800 DPI
+            为基准估算；游戏灵敏度不变时，1600 DPI 的估算速度是 800 DPI 的 2
+            倍。匹配后改用实测设备计数，避免浏览器输入单位造成偏差。
           </p>
         </div>
         <div className="calibration-card">
@@ -234,7 +248,9 @@ export function SetupPage() {
                   ? `已使用 ${form.dpi} DPI 匹配，训练开始时验证输入模式`
                   : '校准方式或设备参数已变化，请重新匹配'}
             </strong>
-            <p>用实际移动距离把浏览器单位换算成这支鼠标的设备计数，解决跨浏览器手感偏差。</p>
+            <p>
+              用实际移动距离把浏览器单位换算成这支鼠标的设备计数。这是减少跨浏览器偏差、最接近游戏手感的推荐步骤。
+            </p>
           </div>
           <button
             className="button ghost"
@@ -244,7 +260,7 @@ export function SetupPage() {
               navigate('/calibrate');
             }}
           >
-            {form.inputCalibration ? '重新匹配' : '匹配这支鼠标'}
+            {form.inputCalibration ? '重新匹配' : '匹配这支鼠标（推荐）'}
           </button>
         </div>
         <div className="checks">
