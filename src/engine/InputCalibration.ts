@@ -7,34 +7,52 @@ export const calibrationVariation = ([first, second]: [number, number]) => {
 
 export const calculateCalibrationFactor = (
   samples: [number, number],
-  sensitivity: number,
-  yawDegreesPerCount: number,
-  rotationDegrees = 180,
+  dpi: number,
+  measuredDistanceCm: number,
 ) => {
   const observedUnits = (Math.abs(samples[0]) + Math.abs(samples[1])) / 2;
-  if (!observedUnits || !sensitivity || !yawDegreesPerCount) return NaN;
-  return rotationDegrees / (observedUnits * sensitivity * yawDegreesPerCount);
+  if (!observedUnits || !dpi || !measuredDistanceCm) return NaN;
+  const expectedDeviceCounts = (dpi * measuredDistanceCm) / 2.54;
+  return expectedDeviceCounts / observedUnits;
 };
+
+export const observedInputDpi = (samples: [number, number], measuredDistanceCm: number) => {
+  const observedUnits = (Math.abs(samples[0]) + Math.abs(samples[1])) / 2;
+  return measuredDistanceCm > 0 ? (observedUnits * 2.54) / measuredDistanceCm : NaN;
+};
+
+export function calibrationIsValidForInput(
+  config: UserConfig,
+  rawInputMode: RawInputMode,
+  userAgent = navigator.userAgent,
+) {
+  const calibration = config.inputCalibration;
+  return Boolean(
+    calibration?.calibrationVersion === 2 &&
+    rawInputMode !== 'unknown' &&
+    calibration.dpi === config.dpi &&
+    calibration.rawInputMode === rawInputMode &&
+    calibration.userAgent === userAgent,
+  );
+}
 
 export function validCalibrationFactor(
   config: UserConfig,
   rawInputMode: RawInputMode,
   userAgent = navigator.userAgent,
 ) {
-  const calibration = config.inputCalibration;
-  if (
-    !calibration ||
-    rawInputMode === 'unknown' ||
-    calibration.dpi !== config.dpi ||
-    calibration.rawInputMode !== rawInputMode ||
-    calibration.userAgent !== userAgent
-  )
-    return 1;
-  return calibration.factor;
+  return calibrationIsValidForInput(config, rawInputMode, userAgent)
+    ? config.inputCalibration!.factor
+    : 1;
 }
 
 export const calibrationMatchesConfig = (
   calibration: InputCalibration | undefined,
   config: Pick<UserConfig, 'dpi'>,
   userAgent = navigator.userAgent,
-) => Boolean(calibration && calibration.dpi === config.dpi && calibration.userAgent === userAgent);
+) =>
+  Boolean(
+    calibration?.calibrationVersion === 2 &&
+    calibration.dpi === config.dpi &&
+    calibration.userAgent === userAgent,
+  );

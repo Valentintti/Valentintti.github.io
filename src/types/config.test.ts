@@ -24,6 +24,7 @@ describe('user config migration', () => {
   test('rejects unsafe calibration factors instead of applying them at runtime', () => {
     expect(
       parseInputCalibration({
+        calibrationVersion: 2,
         factor: Number.NaN,
         dpi: 800,
         rawInputMode: 'raw',

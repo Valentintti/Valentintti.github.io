@@ -126,8 +126,9 @@ export function SetupPage() {
             <small>{profile.conversionSource}</small>
           </label>
           <label>
-            鼠标 DPI
+            鼠标 DPI（照抄鼠标软件）
             <input
+              aria-label="鼠标 DPI"
               type="number"
               min="100"
               max="6400"
@@ -219,7 +220,8 @@ export function SetupPage() {
             </strong>
           </div>
           <p>
-            与 Aimlabs 一样直接填写游戏内数值。DPI 只用于计算物理转身距离，不会再次放大训练输入。
+            与 Aimlabs 一样直接填写游戏内数值。DPI 用于 cm/360 和设备校准；原始计数模式不会重复乘算
+            DPI。
           </p>
         </div>
         <div className="calibration-card">
@@ -227,12 +229,12 @@ export function SetupPage() {
             <small>设备手感校准</small>
             <strong>
               {!form.inputCalibration
-                ? '自动匹配已启用'
+                ? '尚未匹配这支鼠标的浏览器输入单位'
                 : calibrationIsCurrent
-                  ? '已保存校准，训练开始时验证输入模式'
-                  : '设备参数已变化，请重新校准'}
+                  ? `已使用 ${form.dpi} DPI 匹配，训练开始时验证输入模式`
+                  : '校准方式或设备参数已变化，请重新匹配'}
             </strong>
-            <p>如果网页和游戏仍有差异，可用游戏里的实际 180° 鼠标距离校准一次。</p>
+            <p>用实际移动距离把浏览器单位换算成这支鼠标的设备计数，解决跨浏览器手感偏差。</p>
           </div>
           <button
             className="button ghost"
@@ -242,7 +244,7 @@ export function SetupPage() {
               navigate('/calibrate');
             }}
           >
-            {form.inputCalibration ? '重新校准' : '开始校准'}
+            {form.inputCalibration ? '重新匹配' : '匹配这支鼠标'}
           </button>
         </div>
         <div className="checks">

@@ -4,7 +4,7 @@ import { TrainingEngine, type EngineSnapshot } from '../../engine/TrainingEngine
 import { useAppStore } from '../../store/appStore';
 import { resolveGameProfile } from '../../profiles/gameProfiles';
 import { projectionViewport } from '../../engine/GameProjection';
-import { validCalibrationFactor } from '../../engine/InputCalibration';
+import { calibrationIsValidForInput, validCalibrationFactor } from '../../engine/InputCalibration';
 import { requestTrainingPointerLock } from '../../engine/PointerLockAdapter';
 import { TrainingBackButton } from './TrainingBackButton';
 import type { RawInputMode } from '../../types/config';
@@ -59,6 +59,7 @@ export function TrainingCanvas({
   const startedRef = useRef(false);
   const [message, setMessage] = useState('点击开始，进入全屏训练');
   const [rawInputMode, setRawInputMode] = useState<RawInputMode>('unknown');
+  const [calibrationApplied, setCalibrationApplied] = useState(false);
   const completedRef = useRef(false);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -221,6 +222,7 @@ export function TrainingCanvas({
       const bounds = canvas.getBoundingClientRect();
       engineRef.current?.resize(bounds.width, bounds.height);
       setRawInputMode(mode);
+      setCalibrationApplied(config ? calibrationIsValidForInput(config, mode) : false);
       engineRef.current?.setInputMode(mode, config ? validCalibrationFactor(config, mode) : 1);
       if (!startedRef.current) {
         startedRef.current = true;
@@ -251,6 +253,13 @@ export function TrainingCanvas({
               : rawInputMode === 'compatibility'
                 ? '兼容输入模式'
                 : '输入待检测'}
+          </span>
+          <span className={calibrationApplied ? 'input-mode' : 'input-mode warning'}>
+            {rawInputMode === 'unknown'
+              ? 'DPI 匹配待验证'
+              : calibrationApplied
+                ? '设备 DPI 已匹配'
+                : '设备 DPI 待匹配'}
           </span>
           <span>Esc 退出</span>
         </div>

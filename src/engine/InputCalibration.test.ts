@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   calculateCalibrationFactor,
+  calibrationIsValidForInput,
   calibrationVariation,
+  observedInputDpi,
   validCalibrationFactor,
 } from './InputCalibration';
 import type { UserConfig } from '../types/config';
@@ -16,6 +18,7 @@ const config: UserConfig = {
   firstTest: false,
   displayMode: 'native',
   inputCalibration: {
+    calibrationVersion: 2,
     factor: 0.97,
     dpi: 800,
     rawInputMode: 'raw',
@@ -32,13 +35,24 @@ describe('input calibration', () => {
     expect(calibrationVariation([1000, -960])).toBeCloseTo(0.0408, 3);
   });
 
-  test('maps an observed sweep to the requested rotation', () => {
-    expect(calculateCalibrationFactor([7300, -7300], 0.35, 0.07)).toBeCloseTo(1.0065, 3);
+  test('uses entered DPI and physical distance to match browser movement units', () => {
+    expect(calculateCalibrationFactor([7300, -7300], 800, 23.3)).toBeCloseTo(1.005, 3);
+    expect(observedInputDpi([7300, -7300], 23.3)).toBeCloseTo(795.79, 2);
   });
 
   test('uses a calibration only for the same environment', () => {
     expect(validCalibrationFactor(config, 'raw', 'test-browser')).toBe(0.97);
+    expect(calibrationIsValidForInput(config, 'raw', 'test-browser')).toBe(true);
     expect(validCalibrationFactor(config, 'compatibility', 'test-browser')).toBe(1);
     expect(validCalibrationFactor({ ...config, dpi: 1600 }, 'raw', 'test-browser')).toBe(1);
+  });
+
+  test('does not reuse calibration data created by the old formula', () => {
+    const legacy = {
+      ...config,
+      inputCalibration: { ...config.inputCalibration!, calibrationVersion: undefined },
+    };
+    expect(validCalibrationFactor(legacy, 'raw', 'test-browser')).toBe(1);
+    expect(calibrationIsValidForInput(legacy, 'raw', 'test-browser')).toBe(false);
   });
 });

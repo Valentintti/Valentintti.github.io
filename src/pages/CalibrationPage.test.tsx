@@ -35,6 +35,7 @@ test('can return to automatic matching', async () => {
     userConfig: {
       ...config,
       inputCalibration: {
+        calibrationVersion: 2,
         factor: 1.02,
         dpi: 800,
         rawInputMode: 'raw',

@@ -3,6 +3,7 @@ export type LegacyGameProfileId = 'tactical-a' | 'tactical-b';
 export type DisplayMode = 'native' | 'stretched-4-3' | 'black-bars-4-3';
 export type RawInputMode = 'unknown' | 'raw' | 'compatibility';
 export interface InputCalibration {
+  calibrationVersion?: 2;
   factor: number;
   dpi: number;
   rawInputMode: Exclude<RawInputMode, 'unknown'>;
@@ -38,6 +39,7 @@ export function parseInputCalibration(value: unknown): InputCalibration | undefi
   const calibration = value as Partial<InputCalibration>;
   if (
     !finiteInRange(calibration.factor, 0.1, 10) ||
+    (calibration.calibrationVersion !== undefined && calibration.calibrationVersion !== 2) ||
     !finiteInRange(calibration.dpi, 100, 6400) ||
     (calibration.rawInputMode !== 'raw' && calibration.rawInputMode !== 'compatibility') ||
     typeof calibration.userAgent !== 'string' ||

@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { calculateCalibrationFactor, calibrationVariation } from '../engine/InputCalibration';
+import {
+  calculateCalibrationFactor,
+  calibrationVariation,
+  observedInputDpi,
+} from '../engine/InputCalibration';
 import { requestTrainingPointerLock, type PointerLockTarget } from '../engine/PointerLockAdapter';
-import { resolveGameProfile } from '../profiles/gameProfiles';
+import { cmPer360, resolveGameProfile } from '../profiles/gameProfiles';
 import { useAppStore } from '../store/appStore';
 import type { RawInputMode } from '../types/config';
 
@@ -13,7 +17,12 @@ export function CalibrationPage() {
   const targetRef = useRef<HTMLElement>(null);
   const totalRef = useRef(0);
   const cleanupRef = useRef<() => void>(() => undefined);
-  const [distanceCm, setDistanceCm] = useState(config?.inputCalibration?.measuredDistanceCm ?? 20);
+  const defaultDistanceCm = config
+    ? cmPer360(config.dpi, config.sensitivity, resolveGameProfile(config.gameProfileId)) / 2
+    : 20;
+  const [distanceCm, setDistanceCm] = useState(
+    config?.inputCalibration?.measuredDistanceCm ?? Number(defaultDistanceCm.toFixed(2)),
+  );
   const [samples, setSamples] = useState<number[]>([]);
   const [recording, setRecording] = useState(false);
   const [rawInputMode, setRawInputMode] = useState<Exclude<RawInputMode, 'unknown'>>('raw');
@@ -30,6 +39,7 @@ export function CalibrationPage() {
 
   if (!config) return <Navigate to="/setup" replace />;
   const profile = resolveGameProfile(config.gameProfileId);
+  const expectedDistanceCm = cmPer360(config.dpi, config.sensitivity, profile) / 2;
 
   const finishSweep = (mode: Exclude<RawInputMode, 'unknown'>) => {
     cleanupRef.current();
@@ -57,11 +67,7 @@ export function CalibrationPage() {
         setStatus('两次移动差异超过 5%，请重新测量，保持相同起点和终点。');
         return [];
       }
-      const nextFactor = calculateCalibrationFactor(
-        pair,
-        config.sensitivity,
-        profile.yawDegreesPerCount,
-      );
+      const nextFactor = calculateCalibrationFactor(pair, config.dpi, distanceCm);
       if (!Number.isFinite(nextFactor) || nextFactor < 0.1 || nextFactor > 10) {
         setFactor(undefined);
         setStatus('测量结果超出合理范围，请检查游戏灵敏度和物理距离后重试。');
@@ -69,7 +75,7 @@ export function CalibrationPage() {
       }
       setRawInputMode(mode);
       setFactor(nextFactor);
-      setStatus('两次测量一致，可以保存这台设备的校准结果。');
+      setStatus(`两次测量一致，已将 ${config.dpi} DPI 与浏览器移动单位对齐。`);
       return next;
     });
   };
@@ -121,6 +127,7 @@ export function CalibrationPage() {
     saveConfig({
       ...config,
       inputCalibration: {
+        calibrationVersion: 2,
         factor,
         dpi: config.dpi,
         rawInputMode,
@@ -152,6 +159,9 @@ export function CalibrationPage() {
           <p>
             在 {profile.name} 中测量鼠标完成一次 180°
             转身实际移动了多少厘米，并在鼠标垫上标记起点和终点。
+          </p>
+          <p className="muted">
+            按当前 {config.dpi} DPI 和游戏灵敏度计算，应约为 {expectedDistanceCm.toFixed(2)} cm。
           </p>
           <label>
             实际 180° 距离
@@ -197,6 +207,12 @@ export function CalibrationPage() {
           <div>
             <small>设备补偿系数</small>
             <strong>{factor.toFixed(4)}</strong>
+          </div>
+          <div>
+            <small>浏览器观测输入</small>
+            <strong>
+              {observedInputDpi([samples[0], samples[1]], distanceCm).toFixed(0)} counts/in
+            </strong>
           </div>
           <div>
             <small>输入模式</small>

@@ -78,7 +78,7 @@ test('reports raw and compatibility pointer input modes', async ({ page }) => {
 
 test('offers optional device calibration from setup', async ({ page }) => {
   await page.goto('/setup');
-  await page.getByRole('button', { name: '开始校准' }).click();
+  await page.getByRole('button', { name: '匹配这支鼠标' }).click();
   await expect(page.getByRole('heading', { name: '让网页更贴近游戏手感' })).toBeVisible();
   await expect(page.getByText(/实际 180° 距离/)).toBeVisible();
   await expect(page.getByRole('button', { name: '开始第 1 遍' })).toBeVisible();
