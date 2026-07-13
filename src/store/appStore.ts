@@ -25,6 +25,7 @@ const read = <T>(key: string): T | null => {
 const readUserConfig = () =>
   migrateUserConfig(read<unknown>(CONFIG_KEY) ?? read<unknown>(LEGACY_CONFIG_KEY));
 interface AppState {
+  hydrated: boolean;
   userConfig: UserConfig | null;
   settings: AppSettings;
   sessions: Session[];
@@ -40,6 +41,7 @@ interface AppState {
   clearAll(): Promise<void>;
 }
 export const useAppStore = create<AppState>((set) => ({
+  hydrated: false,
   userConfig: typeof localStorage === 'undefined' ? null : readUserConfig(),
   settings:
     typeof localStorage === 'undefined'
@@ -68,7 +70,14 @@ export const useAppStore = create<AppState>((set) => ({
     }));
   },
   clearRuntime: () => set({ sessions: [], reports: [] }),
-  hydrate: async () => set({ sessions: await getSessions(), reports: await getReports() }),
+  hydrate: async () => {
+    try {
+      const [sessions, reports] = await Promise.all([getSessions(), getReports()]);
+      set({ sessions, reports, hydrated: true });
+    } catch {
+      set({ hydrated: true });
+    }
+  },
   removeSession: async (id) => {
     await deleteSession(id);
     set((state) => ({ sessions: state.sessions.filter((item) => item.id !== id) }));

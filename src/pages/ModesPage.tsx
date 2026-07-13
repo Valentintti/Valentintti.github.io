@@ -3,7 +3,7 @@ const modes = [
   ['free', '自由练习', '热身与手感适应'],
   ['challenge', '30 球挑战', '标准化基础测评'],
   ['sensitivity', 'Sensitivity Lab', '灵敏度候选与盲测'],
-  ['rhythm', 'Rhythm Click', '原创节拍点击训练'],
+  ['rhythm', 'Free Music Aim', 'YouTube 或本地音乐自由点球'],
 ];
 export function ModesPage() {
   return (
