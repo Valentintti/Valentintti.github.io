@@ -6,6 +6,7 @@ import { effectiveDpi, resolveGameProfile } from '../../profiles/gameProfiles';
 import { projectionViewport } from '../../engine/GameProjection';
 import { calibrationIsValidForInput, runtimeInputFactor } from '../../engine/InputCalibration';
 import { requestTrainingPointerLock } from '../../engine/PointerLockAdapter';
+import { SessionClock } from '../../engine/SessionClock';
 import { TrainingBackButton } from './TrainingBackButton';
 import type { RawInputMode } from '../../types/config';
 import type { TrainingMode } from '../../types/training';
@@ -21,6 +22,10 @@ export function TrainingCanvas({
   lightBackground = false,
   crosshair = 'cross',
   showStats = true,
+  durationSec,
+  finishOnTargetCount = true,
+  minTargetDistance,
+  backTo = '/aim',
 }: {
   mode: TrainingMode;
   candidateMultiplier?: number;
@@ -32,10 +37,15 @@ export function TrainingCanvas({
   lightBackground?: boolean;
   crosshair?: 'cross' | 'dot';
   showStats?: boolean;
+  durationSec?: number;
+  finishOnTargetCount?: boolean;
+  minTargetDistance?: number;
+  backTo?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<TrainingEngine | null>(null);
   const rafRef = useRef<number>(0);
+  const clockRef = useRef<SessionClock | null>(null);
   const navigate = useNavigate();
   const addSession = useAppStore((s) => s.addSession);
   const config = useAppStore((s) => s.userConfig);
@@ -57,6 +67,7 @@ export function TrainingCanvas({
     finished: false,
   });
   const [started, setStarted] = useState(false);
+  const [remainingSec, setRemainingSec] = useState(durationSec ?? 0);
   const startedRef = useRef(false);
   const [message, setMessage] = useState('点击开始，进入全屏训练');
   const [rawInputMode, setRawInputMode] = useState<RawInputMode>('unknown');
@@ -72,6 +83,8 @@ export function TrainingCanvas({
       mode,
       candidateMultiplier,
       targetCount,
+      finishOnTargetCount,
+      minTargetDistance,
       warmupCount,
       seed,
       browserZoomConfirmed,
@@ -85,6 +98,10 @@ export function TrainingCanvas({
       resolutionAspectRatio,
     });
     engineRef.current = engine;
+    const clock = new SessionClock();
+    clock.pause();
+    clockRef.current = clock;
+    let displayedRemaining = durationSec ?? 0;
     const unsubscribe = engine.subscribe((next) =>
       setState((current) =>
         current.completed === next.completed &&
@@ -106,27 +123,35 @@ export function TrainingCanvas({
         context.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       context.clearRect(0, 0, bounds.width, bounds.height);
-      context.fillStyle = '#020407';
+      context.fillStyle = '#080807';
       context.fillRect(0, 0, bounds.width, bounds.height);
       const viewport = projectionViewport(bounds.width, bounds.height, displayMode);
-      context.fillStyle = lightBackground ? '#dce5ea' : '#080b10';
+      context.fillStyle = lightBackground ? '#f2ede3' : '#11100e';
       context.fillRect(viewport.x, viewport.y, viewport.width, viewport.height);
       const snapshot = engine.snapshot();
+      if (durationSec !== undefined && startedRef.current && !snapshot.finished) {
+        const nextRemaining = Math.max(0, Math.ceil(durationSec - clock.time() / 1000));
+        if (nextRemaining !== displayedRemaining) {
+          displayedRemaining = nextRemaining;
+          setRemainingSec(nextRemaining);
+        }
+        if (nextRemaining === 0) engine.finish();
+      }
       if (snapshot.target) {
         const t = snapshot.target;
         context.shadowBlur = 24;
-        context.shadowColor = '#5de4ff66';
-        context.strokeStyle = '#5de4ff';
+        context.shadowColor = '#ff5a4f66';
+        context.strokeStyle = '#ff5a4f';
         context.lineWidth = 2;
         context.beginPath();
         context.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
         context.stroke();
         context.shadowBlur = 0;
-        context.fillStyle = '#5de4ff22';
+        context.fillStyle = '#ff5a4f22';
         context.beginPath();
         context.arc(t.x, t.y, t.radius * 0.58, 0, Math.PI * 2);
         context.fill();
-        context.fillStyle = '#5de4ff';
+        context.fillStyle = '#ff5a4f';
         context.beginPath();
         context.arc(t.x, t.y, 3, 0, Math.PI * 2);
         context.fill();
@@ -135,7 +160,7 @@ export function TrainingCanvas({
         x: viewport.x + viewport.width / 2 + snapshot.cursor.x,
         y: viewport.y + viewport.height / 2 + snapshot.cursor.y,
       };
-      context.strokeStyle = lightBackground ? '#071018' : '#f3f7fb';
+      context.strokeStyle = lightBackground ? '#080807' : '#f2ede3';
       context.fillStyle = context.strokeStyle;
       context.lineWidth = 1;
       context.beginPath();
@@ -157,19 +182,22 @@ export function TrainingCanvas({
     const visibility = () => {
       if (document.hidden) {
         engine.pause('focus_lost');
+        clock.pause();
         setMessage('窗口失焦，本次目标已作废。点击继续。');
       }
     };
     const lock = () => {
       if (document.pointerLockElement !== canvas && startedRef.current) {
         engine.pause('pointer_lock_lost');
+        clock.pause();
         setMessage('Pointer Lock 已退出。点击继续。');
       }
     };
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && startedRef.current) {
         engine.pause('user_aborted');
-        setMessage('训练已暂停。点击继续，或返回模式选择。');
+        clock.pause();
+        setMessage('训练已暂停。点击继续，或返回训练选择。');
       }
     };
     canvas.addEventListener('mousemove', move);
@@ -185,6 +213,7 @@ export function TrainingCanvas({
       document.removeEventListener('visibilitychange', visibility);
       document.removeEventListener('pointerlockchange', lock);
       document.removeEventListener('keydown', keydown);
+      clock.pause();
     };
   }, [
     mode,
@@ -202,6 +231,9 @@ export function TrainingCanvas({
     config?.refreshRate,
     config?.mousePollingRate,
     resolutionAspectRatio,
+    durationSec,
+    finishOnTargetCount,
+    minTargetDistance,
   ]);
   useEffect(() => {
     if (state.finished && engineRef.current && !completedRef.current) {
@@ -235,6 +267,7 @@ export function TrainingCanvas({
         engineRef.current?.start();
         setStarted(true);
       } else engineRef.current?.resume();
+      clockRef.current?.resume();
       setMessage('');
     } catch {
       if (document.pointerLockElement) document.exitPointerLock();
@@ -244,14 +277,21 @@ export function TrainingCanvas({
   };
   return (
     <div className="trainer">
-      <TrainingBackButton />
+      <TrainingBackButton to={backTo} />
       <canvas ref={canvasRef} aria-label="TT Aiming 训练画布" />
       {showStats && (
         <div className="training-hud">
           <b>{mode === 'sensitivity' ? '盲测中' : mode.toUpperCase()}</b>
-          <span>
-            {state.completed} / {state.total}
-          </span>
+          {durationSec === undefined ? (
+            <span>
+              {state.completed} / {state.total}
+            </span>
+          ) : (
+            <strong className="quick-aim-timer" aria-label={`剩余 ${remainingSec} 秒`}>
+              {String(remainingSec).padStart(2, '0')}
+            </strong>
+          )}
+          {durationSec !== undefined && <span>完成 {state.completed}</span>}
           <span>命中 {state.hits}</span>
           <span className={rawInputMode === 'compatibility' ? 'input-mode warning' : 'input-mode'}>
             {rawInputMode === 'raw'

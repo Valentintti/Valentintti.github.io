@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { migrateUserConfig, type AppSettings, type UserConfig } from '../types/config';
+import {
+  migrateAppSettings,
+  migrateUserConfig,
+  type AppSettings,
+  type UserConfig,
+} from '../types/config';
 import type { LabReport } from '../types/report';
 import type { Session } from '../types/training';
 import {
@@ -45,8 +50,8 @@ export const useAppStore = create<AppState>((set) => ({
   userConfig: typeof localStorage === 'undefined' ? null : readUserConfig(),
   settings:
     typeof localStorage === 'undefined'
-      ? { reducedMotion: false, soundEnabled: true }
-      : (read<AppSettings>(SETTINGS_KEY) ?? { reducedMotion: false, soundEnabled: true }),
+      ? { reducedMotion: false }
+      : migrateAppSettings(read<unknown>(SETTINGS_KEY)),
   sessions: [],
   reports: [],
   setUserConfig: (userConfig) => {

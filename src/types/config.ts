@@ -28,7 +28,11 @@ export interface UserConfig {
 }
 export interface AppSettings {
   reducedMotion: boolean;
-  soundEnabled: boolean;
+}
+
+export function migrateAppSettings(value: unknown): AppSettings {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { reducedMotion: false };
+  return { reducedMotion: (value as Partial<AppSettings>).reducedMotion === true };
 }
 
 const finiteInRange = (value: unknown, min: number, max: number): value is number =>

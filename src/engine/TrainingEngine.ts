@@ -26,6 +26,8 @@ export interface EngineOptions {
   mode: TrainingMode;
   candidateMultiplier?: number;
   targetCount: number;
+  finishOnTargetCount?: boolean;
+  minTargetDistance?: number;
   warmupCount?: number;
   seed?: number;
   now?: () => number;
@@ -180,6 +182,9 @@ export class TrainingEngine {
   finish() {
     this.finished = true;
     this.paused = true;
+    // A timed session may end between clicks. The active target is intentionally
+    // discarded instead of becoming a synthetic Trial.
+    this.target = undefined;
     this.emit();
     return this.toSession(false);
   }
@@ -207,6 +212,7 @@ export class TrainingEngine {
         width: viewport.width,
         height: viewport.height,
         hudTop: Math.max(84 - viewport.y, 0),
+        minDistance: this.options.minTargetDistance,
       },
       this.now(),
     );
@@ -279,7 +285,7 @@ export class TrainingEngine {
       excludedReason: excludedReason ?? (warmup ? 'warmup' : undefined),
     });
     this.target = undefined;
-    if (this.trials.length >= total) {
+    if (this.options.finishOnTargetCount !== false && this.trials.length >= total) {
       this.finished = true;
       this.paused = true;
     } else if (!this.paused) this.spawn();

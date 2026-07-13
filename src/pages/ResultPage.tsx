@@ -11,7 +11,7 @@ export function ResultPage() {
         <p className="eyebrow">RESULT</p>
         <h1>结果不存在</h1>
         <p className="muted">记录可能尚未保存或已被清除。</p>
-        <Link className="button primary" to="/modes">
+        <Link className="button primary" to="/aim">
           返回训练
         </Link>
       </section>
@@ -22,7 +22,14 @@ export function ResultPage() {
     <section className="page page-width">
       <p className="eyebrow">RESULT / 单局结果</p>
       <div className="result-heading">
-        <h1>{session.mode === 'challenge' ? '30 球挑战' : '训练'}完成</h1>
+        <h1>
+          {session.mode === 'challenge'
+            ? '30 球挑战'
+            : session.mode === 'free'
+              ? '60 秒练枪'
+              : '训练'}
+          完成
+        </h1>
         <span className={`quality ${quality ? 'good' : 'bad'}`}>
           数据质量 · {quality ? '可用' : '不足'}
         </span>
@@ -84,8 +91,8 @@ export function ResultPage() {
         </p>
       </div>
       <div className="actions">
-        <Link className="button primary" to="/modes">
-          继续训练
+        <Link className="button primary" to="/aim">
+          再练 60 秒
         </Link>
         <Link className="button ghost" to="/history">
           查看历史

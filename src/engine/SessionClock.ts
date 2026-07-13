@@ -1,7 +1,10 @@
 export class SessionClock {
   private pausedAt?: number;
   private pausedTotal = 0;
-  constructor(private now: () => number = () => performance.now()) {}
+  private readonly startedAt: number;
+  constructor(private now: () => number = () => performance.now()) {
+    this.startedAt = this.now();
+  }
   pause() {
     if (this.pausedAt === undefined) this.pausedAt = this.now();
   }
@@ -12,6 +15,6 @@ export class SessionClock {
     }
   }
   time() {
-    return (this.pausedAt ?? this.now()) - this.pausedTotal;
+    return (this.pausedAt ?? this.now()) - this.startedAt - this.pausedTotal;
   }
 }

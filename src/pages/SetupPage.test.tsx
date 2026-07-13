@@ -18,7 +18,7 @@ test('rejects an invalid DPI and requires zoom confirmation', async () => {
   const dpi = screen.getByLabelText('鼠标 DPI');
   await user.clear(dpi);
   await user.type(dpi, '20');
-  await user.click(screen.getByRole('button', { name: /保存并选择模式/ }));
+  await user.click(screen.getByRole('button', { name: /保存并继续/ }));
   expect(screen.getByRole('alert')).toHaveTextContent('请检查输入');
 });
 

@@ -32,17 +32,6 @@ export function SettingsPage() {
               onChange={(e) => setSettings({ ...settings, reducedMotion: e.target.checked })}
             />
           </label>
-          <label className="setting-row">
-            <span>
-              <b>音乐默认声音</b>
-              <small>关闭后 Free Music Aim 的歌曲初始音量为 0，仍可在播放器中调整。</small>
-            </span>
-            <input
-              type="checkbox"
-              checked={settings.soundEnabled}
-              onChange={(e) => setSettings({ ...settings, soundEnabled: e.target.checked })}
-            />
-          </label>
         </section>
         <section className="prose-card">
           <h2>测量限制</h2>
@@ -52,7 +41,6 @@ export function SettingsPage() {
             <li>绝对反应时间仅供本机相对参考。</li>
             <li>推荐是统计建议，不是医学或专业电竞诊断。</li>
             <li>结果需要多轮测试验证；数据不足时不会强行推荐。</li>
-            <li>Rhythm Click 不参与正式反应与灵敏度统计。</li>
             <li>当前版本不使用真实玩家大数据或大模型。</li>
             <li>应用不包含任何游戏官方素材。</li>
           </ul>
@@ -63,7 +51,6 @@ export function SettingsPage() {
         <h2>你的轨迹留在浏览器里</h2>
         <p>
           设置和训练轨迹都保存在当前浏览器。除非你主动下载数据备份，TT Aiming 不会上传这些数据。
-          只有当你主动加载 YouTube 链接时，页面才会连接 YouTube；本地音乐文件不会离开设备。
         </p>
         <div className="actions">
           <Link className="button primary" to="/setup">
@@ -71,6 +58,19 @@ export function SettingsPage() {
           </Link>
           <Link className="button ghost" to="/report/demo">
             查看示例报告
+          </Link>
+        </div>
+      </div>
+      <div className="advanced-card">
+        <p className="eyebrow">ADVANCED / 高级实验功能</p>
+        <h2>灵敏度实验暂不属于赛前主流程</h2>
+        <p>底层算法、旧报告和历史读取仍然保留。它耗时超过 60 秒，仅供主动进入的用户使用。</p>
+        <div className="actions">
+          <Link className="button ghost" to="/train/sensitivity">
+            进入 Sensitivity Lab
+          </Link>
+          <Link className="button ghost" to="/report/demo">
+            查看实验报告示例
           </Link>
         </div>
       </div>

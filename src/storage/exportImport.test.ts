@@ -18,7 +18,7 @@ vi.mock('./indexedDb', () => ({
   putSession: vi.fn(),
 }));
 
-const settings: AppSettings = { reducedMotion: false, soundEnabled: true };
+const settings: AppSettings = { reducedMotion: false };
 const userConfig: UserConfig = {
   gameProfileId: 'valorant',
   dpi: 800,
@@ -117,6 +117,21 @@ describe('TT Aiming backups', () => {
     expect(backup.sessions).toHaveLength(1);
     expect(backup.reports).toHaveLength(1);
     expect(backup.userConfig).toEqual(userConfig);
+    expect(backup.settings).toEqual({ reducedMotion: false });
+    expect(backup.settings).not.toHaveProperty('soundEnabled');
+  });
+
+  it('accepts legacy music settings and rhythm sessions without writing music preferences', () => {
+    const legacyRhythm = { ...session('legacy-rhythm'), mode: 'rhythm' as const };
+    const parsed = parseBackup(
+      backupText({
+        settings: { reducedMotion: true, soundEnabled: false },
+        sessions: [legacyRhythm],
+      }),
+    );
+
+    expect(parsed.settings).toEqual({ reducedMotion: true });
+    expect(parsed.sessions[0].mode).toBe('rhythm');
   });
 
   it('reads version 1 backups and migrates legacy game profile settings', () => {

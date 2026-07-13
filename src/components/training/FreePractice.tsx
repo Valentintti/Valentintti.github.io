@@ -1,91 +1,74 @@
 import { useState } from 'react';
-import { TrainingCanvas } from './TrainingCanvas';
-import { TrainingBackButton } from './TrainingBackButton';
+import { Link } from 'react-router-dom';
+import { quickAimTemplates } from '../../data/quickAimPresets';
+
 export function FreePractice() {
-  const [started, setStarted] = useState(false);
-  const [count, setCount] = useState(30);
-  const [radius, setRadius] = useState(30);
-  const [duration, setDuration] = useState(60);
-  const [respawn, setRespawn] = useState(true);
-  const [light, setLight] = useState(false);
   const [crosshair, setCrosshair] = useState<'cross' | 'dot'>('cross');
-  const [stats, setStats] = useState(true);
-  if (started)
-    return (
-      <TrainingCanvas
-        mode="free"
-        targetCount={respawn ? count : 1}
-        seed={77}
-        targetRadius={radius}
-        lightBackground={light}
-        crosshair={crosshair}
-        showStats={stats}
-      />
-    );
+
   return (
-    <section className="page page-width">
-      <TrainingBackButton />
-      <p className="eyebrow">FREE PRACTICE / 自由练习</p>
-      <h1>配置热身</h1>
-      <div className="free-grid">
+    <section className="page page-width quick-aim-page">
+      <p className="eyebrow">60S AIM / 赛前热手</p>
+      <div className="quick-aim-heading">
+        <div>
+          <h1>选一个方向，练满 60 秒。</h1>
+          <p className="lead">配置和权限请求不计时；真正进入训练后才开始倒计时。</p>
+        </div>
+        <div className="sixty-seal" aria-label="训练时长 60 秒">
+          <strong>60</strong>
+          <span>SECONDS</span>
+        </div>
+      </div>
+
+      <fieldset className="crosshair-choice">
+        <legend>本局准星</legend>
         <label>
-          目标数量{' '}
           <input
-            type="number"
-            min="1"
-            max="200"
-            value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
+            type="radio"
+            name="quick-crosshair"
+            value="cross"
+            checked={crosshair === 'cross'}
+            onChange={() => setCrosshair('cross')}
           />
+          十字
         </label>
         <label>
-          目标半径{' '}
           <input
-            type="range"
-            min="16"
-            max="60"
-            value={radius}
-            onChange={(e) => setRadius(Number(e.target.value))}
+            type="radio"
+            name="quick-crosshair"
+            value="dot"
+            checked={crosshair === 'dot'}
+            onChange={() => setCrosshair('dot')}
           />
-          <span>{radius}px</span>
+          中心点
         </label>
-        <label>
-          训练时长{' '}
-          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
-            <option value="30">30 秒</option>
-            <option value="60">60 秒</option>
-            <option value="120">120 秒</option>
-          </select>
-        </label>
-        <label>
-          准星样式{' '}
-          <select
-            value={crosshair}
-            onChange={(e) => setCrosshair(e.target.value as 'cross' | 'dot')}
+      </fieldset>
+
+      <div className="quick-template-grid">
+        {Object.values(quickAimTemplates).map((template, index) => (
+          <Link
+            className="quick-template-card"
+            to={`/aim/session?mode=${template.id}&crosshair=${crosshair}`}
+            key={template.id}
           >
-            <option value="cross">十字</option>
-            <option value="dot">中心点</option>
-          </select>
-        </label>
+            <small>
+              0{index + 1} / {template.label}
+            </small>
+            <h2>{template.title}</h2>
+            <p>{template.description}</p>
+            <dl>
+              <div>
+                <dt>TIME</dt>
+                <dd>60s</dd>
+              </div>
+              <div>
+                <dt>RADIUS</dt>
+                <dd>{template.preset.targetRadius}px</dd>
+              </div>
+            </dl>
+            <span>选择模板 →</span>
+          </Link>
+        ))}
       </div>
-      <div className="checks">
-        <label>
-          <input type="checkbox" checked={respawn} onChange={(e) => setRespawn(e.target.checked)} />{' '}
-          命中后目标重生
-        </label>
-        <label>
-          <input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} />{' '}
-          浅色训练背景
-        </label>
-        <label>
-          <input type="checkbox" checked={stats} onChange={(e) => setStats(e.target.checked)} />{' '}
-          显示实时统计
-        </label>
-      </div>
-      <p className="muted">计划时长 {duration} 秒；自由练习不参与灵敏度推荐。</p>
-      <button className="button primary" onClick={() => setStarted(true)}>
-        进入自由练习 →
-      </button>
     </section>
   );
 }

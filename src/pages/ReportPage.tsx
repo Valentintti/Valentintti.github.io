@@ -28,7 +28,7 @@ export function ReportPage() {
       <section className="page page-width">
         <p className="eyebrow">LAB REPORT</p>
         <h1>报告不存在</h1>
-        <Link className="button primary" to="/modes">
+        <Link className="button primary" to="/aim">
           开始实验
         </Link>
       </section>

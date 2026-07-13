@@ -167,4 +167,28 @@ describe('TrainingEngine', () => {
       Math.hypot(trial.click!.x - trial.target.x, trial.click!.y - trial.target.y),
     );
   });
+  test('keeps spawning in timed mode until finish is called', () => {
+    const engine = new TrainingEngine({
+      width: 1000,
+      height: 700,
+      mode: 'free',
+      targetCount: 0,
+      finishOnTargetCount: false,
+      ...input,
+    });
+    engine.start();
+    expect(engine.snapshot().target).toBeDefined();
+
+    engine.click();
+    expect(engine.snapshot().finished).toBe(false);
+    expect(engine.snapshot().target).toBeDefined();
+
+    const session = engine.finish();
+    expect(engine.snapshot().finished).toBe(true);
+    expect(engine.snapshot().target).toBeUndefined();
+    expect(session.trials).toHaveLength(1);
+
+    engine.click();
+    expect(engine.finish().trials).toHaveLength(1);
+  });
 });

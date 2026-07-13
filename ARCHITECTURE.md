@@ -1,215 +1,138 @@
 # TT Aiming 当前架构
 
-本文只绘制仓库中真实存在的调用关系。灰色虚线节点表示审计要求中提到、但当前没有实现的能力。
+下图只描述第一阶段仓库中真实存在的结构；虚线为明确占位或高级隐藏功能。
 
-## 1. 页面路由
+## 页面路由
 
 ```mermaid
 flowchart TD
-    Entry["src/main.tsx<br/>RouterProvider"] --> Router["createBrowserRouter"]
-    Router --> Layout["AppLayout<br/>导航 / hydration / Outlet"]
-    Router -. errorElement .-> Error["AppError"]
-    Layout --> Home["/ · HomePage"]
-    Layout --> Setup["/setup · SetupPage"]
-    Layout --> Modes["/modes · ModesPage"]
-    Layout --> Train["/train/:mode · TrainingPage"]
-    Layout --> Result["/result/:sessionId · ResultPage"]
-    Layout --> Report["/report/:labId · ReportPage"]
-    Layout --> History["/history · HistoryPage"]
-    Layout --> Settings["/settings · SettingsPage"]
-    Layout --> Calibrate["/calibrate · CalibrationPage"]
-    Layout --> NotFound["* · NotFoundPage"]
-
-    Train --> Free["free · FreePractice"]
-    Train --> Challenge["challenge · TrainingCanvas"]
-    Train --> Lab["sensitivity · SensitivityLab"]
-    Train --> Music["rhythm · RhythmClick"]
+    Main["main.tsx / RouterProvider"] --> Router["createBrowserRouter"]
+    Router --> Layout["AppLayout / hydration / Outlet"]
+    Layout --> Home["/ · 60 秒工具箱首页"]
+    Layout --> Aim["/aim · 三个 Quick Aim 模板"]
+    Layout --> Session["/aim/session · 60 秒 Canvas"]
+    Layout --> Lineup["/lineup · 即将上线"]
+    Layout --> Vabti["/vabti · 即将上线"]
+    Layout --> Crosshairs["/crosshairs · 开发中"]
+    Layout --> History["/history · 本地历史/备份"]
+    Layout --> Settings["/settings · 设置/高级入口"]
+    Layout --> Result["/result/:sessionId"]
+    Layout -.-> Lab["/train/sensitivity · 高级隐藏"]
+    Layout -.-> Challenge["/train/challenge · 旧直达"]
+    Layout -.-> Report["/report/:labId · 高级报告"]
+    Layout --> Setup["/setup · 游戏/设备设置"]
+    Layout --> Calibrate["/calibrate · 输入校准"]
+    Layout --> NotFound["* · 404"]
+    Legacy["/modes, /train/free"] -->|replace| Aim
 ```
 
-## 2. 主要组件关系
+## 主要组件与 60 秒数据流
 
 ```mermaid
 flowchart LR
-    Store["Zustand appStore"] --> HomePage
-    Store --> SetupPage
-    Store --> TrainingPage
-    Store --> ResultPage
-    Store --> ReportPage
-    Store --> HistoryPage
-    Store --> SettingsPage
-    Store --> CalibrationPage
-
-    TrainingPage --> FreePractice
-    TrainingPage --> SensitivityLab
-    TrainingPage --> RhythmClick
-    TrainingPage --> TrainingCanvas
-    FreePractice --> TrainingCanvas
-    SensitivityLab --> TrainingCanvas
-
-    TrainingCanvas --> PointerLockAdapter
-    TrainingCanvas --> TrainingEngine
-    TrainingCanvas --> GameProjection
-    TrainingEngine --> TargetSpawner
-    TrainingEngine --> GameProjection
-
-    ResultPage --> Analytics["analytics/pipeline"]
-    SensitivityLab --> Analytics
-    SensitivityLab --> Scoring["analytics/scoring"]
-    ReportPage --> Recharts
-    HistoryPage --> Recharts
-    HistoryPage --> Backup["storage/exportImport"]
+    HomePage --> FreePractice["FreePractice / 模板选择"]
+    FreePractice --> Preset["QuickAimPreset"]
+    Preset --> QuickPage["QuickAimSessionPage"]
+    QuickPage --> Canvas["TrainingCanvas"]
+    Canvas --> PL["PointerLockAdapter"]
+    Canvas --> Clock["SessionClock"]
+    Canvas --> Engine["TrainingEngine"]
+    Engine --> Spawner["TargetSpawner"]
+    Engine --> Projection["GameProjection"]
+    Engine --> Trial["Trial[] / PointerSample[]"]
+    Clock -->|60 秒归零| Finish["engine.finish()"]
+    Finish --> Session["Session v2 / mode free"]
+    Session --> Store["Zustand appStore"]
+    Store --> IDB["IndexedDB sessions"]
+    Session --> ResultPage["ResultPage / analytics pipeline"]
 ```
-
-## 3. 训练数据流
 
 ```mermaid
 sequenceDiagram
     actor User as 用户
-    participant TC as TrainingCanvas
-    participant PL as PointerLockAdapter
-    participant E as TrainingEngine
-    participant A as analytics
-    participant S as Zustand
+    participant Canvas as TrainingCanvas
+    participant Lock as PointerLockAdapter
+    participant Clock as SessionClock
+    participant Engine as TrainingEngine
     participant DB as IndexedDB
 
-    User->>TC: 点击开始训练
-    TC->>PL: requestPointerLock(unadjustedMovement)
-    PL-->>TC: raw 或 compatibility
-    TC->>E: setInputMode + start/resume
-    loop 每次 mousemove
-        User->>TC: movementX / movementY
-        TC->>E: move(dx, dy, timestamp)
-        E->>E: angle gain -> camera -> projection
-        E->>E: 追加 PointerSample
+    User->>Canvas: 点击开始
+    Canvas->>Lock: 请求 raw Pointer Lock + fullscreen
+    Lock-->>Canvas: raw 或 compatibility
+    Canvas->>Engine: start()
+    Canvas->>Clock: resume()
+    loop 未暂停且剩余时间大于 0
+        User->>Engine: movementX / movementY / click
+        Engine->>Engine: 投影、命中判定、PointerSample、Trial
     end
-    User->>TC: mousedown
-    TC->>E: click()
-    E->>E: 命中判定并完成 Trial
-    E-->>TC: finished snapshot
-    TC->>E: finish()
-    E-->>TC: Session v2
-    TC->>S: addSession
-    S->>DB: putSession
-    S-->>A: Session.trials
-    A-->>User: Result 或 LabReport
+    alt Esc / 失焦 / Pointer Lock 丢失
+        Canvas->>Engine: pause(reason)
+        Canvas->>Clock: pause()
+        User->>Canvas: 点击继续
+        Canvas->>Clock: resume()
+    end
+    Clock-->>Canvas: 00
+    Canvas->>Engine: finish()，丢弃活跃目标
+    Engine-->>Canvas: Session
+    Canvas->>DB: 保存 Session
+    Canvas->>Canvas: 退出 Pointer Lock / fullscreen
+    Canvas-->>User: /result/:sessionId
 ```
 
-失焦、Esc 或 Pointer Lock 丢失会调用 `pause(reason)`，当前目标被写成带 `excludedReason` 的 trial；恢复后生成新目标。
-
-## 4. 鼠标输入到推荐报告
+## 输入到结果指标
 
 ```mermaid
 flowchart TD
-    Config["UserConfig<br/>DPI / sensitivity / profile / displayMode"] --> Factor{"校准是否匹配<br/>DPI + UA + raw mode"}
-    Factor -->|是| Calibrated["inputCalibration.factor"]
-    Factor -->|否| Estimate["DPI / 800<br/>eDPI estimate"]
-    Calibrated --> Gain["angularGain"]
-    Estimate --> Gain
-    Gain --> Move["movement × sensitivity × yaw × factor × candidate"]
-    Move --> Camera["virtual yaw / pitch"]
-    Camera --> Projection["GameProjection<br/>FOV + aspect + viewport"]
-    Projection --> Samples["PointerSample[]<br/>x/y + yaw/pitch + time"]
-    Samples --> Trial["Trial<br/>click / normalized error / exclusion"]
-    Trial --> Analyze["smoothSamples + analyzeTrial"]
-    Analyze --> Metrics["reaction / aim / total time<br/>path / overshoot / undershoot / corrections"]
-    Metrics --> Aggregate["aggregateCandidate<br/>median + MAD filtering"]
-    Aggregate --> Scores["Accuracy / Speed / Control / Stability"]
-    Scores --> AB["abPass + detectFatigue"]
-    AB --> Recommendation["SensitivityRecommendation"]
-    Recommendation --> LabReport["LabReport -> IndexedDB -> ReportPage"]
+    Input["movementX/Y"] --> Gain["既有 angularGain / 校准因子"]
+    Gain --> Camera["virtual yaw/pitch"]
+    Camera --> Projection["FOV + viewport 投影"]
+    Projection --> Samples["PointerSample[]"]
+    Click["mousedown"] --> Hit["既有命中判定"]
+    Samples --> Trial
+    Hit --> Trial["Trial"]
+    Trial --> Pipeline["analytics pipeline"]
+    Pipeline --> Metrics["反应时间 / 点击误差 / 轨迹效率 / 过冲 / 欠冲"]
+    Metrics --> Result["ResultPage"]
 ```
 
-## 5. Agent 到 TrainingPreset 的真实状态
+本次只给 TrainingEngine 增加 `finishOnTargetCount` 和 `minTargetDistance` 控制；灵敏度、点击、轨迹和过冲/欠冲算法没有修改。
+
+## 准星与视觉资源
 
 ```mermaid
 flowchart LR
-    Candidate["CandidateMetrics"] --> Provider["RuleBasedCoachProvider.generateSummary"]
-    Provider --> Output["Promise&lt;CoachOutput&gt;<br/>title / summary / drills"]
-    Output -.->|当前返回值被丢弃| Report["ReportPage 内联规则文案"]
-
-    Prompt["Agent 提问框"]:::missing -.->|未实现| Agent["自然语言 Agent"]:::missing
-    Agent -.->|未实现| Preset["TrainingPreset"]:::missing
-    Preset -.->|未实现| Confirm["训练方案确认卡"]:::missing
-    Confirm -.->|未实现| Training["TrainingPage"]
-
-    classDef missing fill:#242833,stroke:#747b8c,color:#c3c7d1,stroke-dasharray:5 5;
+    Aim["/aim cross/dot 选择"] --> Query["crosshair query"]
+    Query --> Canvas["TrainingCanvas Canvas 2D"]
+    Canvas --> Cross["stroke 十字"]
+    Canvas --> Dot["fill 中心点"]
+    Tokens["米白 / 深黑 / 珊瑚红 CSS tokens"] --> Shell["首页 / 导航 / HUD"]
+    External["官方角色 / Logo / 技能 / 音频"] -.->|未加载| Shell
 ```
 
-当前没有从用户自然语言到训练参数的执行路径，也没有 `TrainingPreset` 类型。规则 Coach 不应被描述为 AI Agent。
-
-## 6. 准星和主题资源加载流程
+## 音频状态
 
 ```mermaid
-flowchart TD
-    FreeConfig["FreePractice 本地 state"] --> Choice{"crosshair"}
-    Choice --> Cross["cross"]
-    Choice --> Dot["dot"]
-    Cross --> Canvas["TrainingCanvas Canvas 2D"]
-    Dot --> Canvas
-    Canvas --> Position["virtual camera 投影出的移动准星位置"]
-    Position --> Draw["stroke 十字或 fill 圆点"]
-
-    GlobalCSS["src/styles/global.css<br/>固定设计 token"] --> UI["页面和 HUD"]
-    Target["TargetSpawner 几何目标"] --> Canvas
-    OG["public/og.png"] --> Social["社交预览元数据"]
-
-    Import["准星代码导入"]:::missing -.->|未实现| Choice
-    HeroTheme["英雄主题资源"]:::missing -.->|未实现| UI
-    BallSkin["小球皮肤资源"]:::missing -.->|未实现| Target
-
-    classDef missing fill:#242833,stroke:#747b8c,color:#c3c7d1,stroke-dasharray:5 5;
+flowchart LR
+    UI["页面与设置"] --> None["无音乐、无击杀/命中音效"]
+    Old["旧 rhythm Session"] --> History["历史显示：旧版音乐训练"]
+    OldBackup["旧 soundEnabled"] --> Parse["备份解析接受后丢弃"]
 ```
 
-训练中没有外部准星、英雄或皮肤资源加载。校准页面的可见准心由 CSS 单独绘制，不经过 Canvas 准星选择。
+仓库不再包含 RhythmClick、YouTube IFrame、本地音频播放器或音乐 CSS。
 
-## 7. 音频系统
-
-```mermaid
-flowchart TD
-    Rhythm["RhythmClick"] --> Source{"音乐来源"}
-    Source -->|YouTube URL| Parse["parseYouTubeSource"]
-    Parse --> YT["YouTubeMusicPlayer"]
-    YT --> API["主动加载 YouTube IFrame API"]
-    API --> Frame["youtube-nocookie.com 可见播放器"]
-
-    Source -->|本地 File| Local["LocalMusicPlayer"]
-    Local --> URL["URL.createObjectURL"]
-    URL --> Audio["HTMLAudioElement controls"]
-
-    YT --> Adapter["MusicPlayerAdapter<br/>load/play/pause/volume/destroy"]
-    Local --> Adapter
-    Adapter --> Stats["组件内临时统计<br/>hits / attempts / combo / HPM / time"]
-    Adapter --> Cleanup["换歌/卸载时 destroy<br/>本地 URL revoke"]
-
-    SFX["开枪/命中音效"]:::missing -.->|未实现| Rhythm
-    classDef missing fill:#242833,stroke:#747b8c,color:#c3c7d1,stroke-dasharray:5 5;
-```
-
-## 8. 本地存储关系
+## 本地存储
 
 ```mermaid
 flowchart LR
     Store["Zustand appStore"] --> LS["localStorage"]
-    LS --> Config["tt-aiming:user-config:v2<br/>兼容读取 v1"]
-    LS --> Settings["tt-aiming:settings:v1"]
-
-    Store --> IDB["IndexedDB: tt-aiming v1"]
-    IDB --> Sessions["sessions store<br/>Session v1/v2"]
-    IDB --> Reports["reports store<br/>LabReport v1/v2"]
-
-    History["HistoryPage"] --> Export["createBackup / downloadBackup"]
-    Sessions --> Export
-    Reports --> Export
-    Config --> Export
-    Settings --> Export
-    Export --> File["用户下载的备份文件"]
-
-    File --> ParseBackup["parseBackup<br/>Zod + schema version"]
-    ParseBackup --> Preview["previewBackup<br/>新增/重复数量"]
-    Preview --> Restore["restoreBackup<br/>确认后按 ID 合并"]
-    Restore --> IDB
-    Restore -.->|用户勾选后| LS
-
-    Backend["账号 / 后端 / 云同步"]:::missing -.->|不存在| Store
-    classDef missing fill:#242833,stroke:#747b8c,color:#c3c7d1,stroke-dasharray:5 5;
+    LS --> Config["user-config:v2"]
+    LS --> Settings["settings:v1 / reducedMotion"]
+    Store --> IDB["IndexedDB tt-aiming v1"]
+    IDB --> Sessions["Session v1/v2 / 包含旧 rhythm"]
+    IDB --> Reports["LabReport v1/v2"]
+    History --> Backup["parse / preview / restore backup"]
+    Sessions --> Backup
+    Reports --> Backup
+    Backup --> File["用户下载的本地备份"]
+    Backend["账号 / 后端 / 云同步"] -.->|不存在| Store
 ```
