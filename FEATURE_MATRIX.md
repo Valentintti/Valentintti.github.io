@@ -1,47 +1,42 @@
 # TT Aiming 功能矩阵
 
-状态字段只使用：已完成、部分完成、占位、未实现、存在故障。矩阵依据 2026-07-13 仓库代码和实际测试结果，不依据产品规划推断。
+状态仅使用：已完成、部分完成、占位、未实现、存在故障。
 
-| 功能                 | 状态     | 页面                                                    | 代码文件                                                                        | 当前是否可用 | 已知问题                                                                  |
-| -------------------- | -------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------- |
-| 首页                 | 已完成   | `/`                                                     | `src/pages/HomePage.tsx`                                                        | 是           | IndexedDB hydration 前显示骨架；无配置时才显示明确标注的演示数据          |
-| 真实设置与最近报告卡 | 已完成   | `/`                                                     | `src/pages/HomePage.tsx`, `src/store/appStore.ts`                               | 是           | 只匹配当前 gameProfile 的最新报告                                         |
-| Agent 提问框         | 未实现   | 无                                                      | 无                                                                              | 否           | 仓库没有聊天 UI、Agent runtime 或后端                                     |
-| 提示词与快捷标签     | 未实现   | 无                                                      | 无                                                                              | 否           | 没有 prompt 数据结构或交互组件                                            |
-| 训练方案确认卡       | 未实现   | 无                                                      | 无                                                                              | 否           | 没有 `TrainingPreset` 类型或确认流程                                      |
-| 纯净训练入口         | 部分完成 | `/`, `/modes`, `/train/free`                            | `src/pages/HomePage.tsx`, `src/components/training/FreePractice.tsx`            | 是           | 有快速自由练习入口，但仍先显示配置页和开始遮罩                            |
-| 自由点击             | 部分完成 | `/train/free`                                           | `src/components/training/FreePractice.tsx`, `TrainingCanvas.tsx`                | 是           | 训练时长不控制自动结束；重生选项实际改变目标总数                          |
-| 30 球挑战            | 已完成   | `/train/challenge`                                      | `src/pages/TrainingPage.tsx`, `src/components/training/TrainingCanvas.tsx`      | 是           | 固定 2 热身 + 30 计分；真实权限需桌面浏览器                               |
-| 跟枪模式             | 未实现   | 无                                                      | 无                                                                              | 否           | 没有持续移动目标或 tracking 指标                                          |
-| 灵敏度实验室         | 已完成   | `/train/sensitivity`                                    | `src/components/training/SensitivityLab.tsx`                                    | 是           | 13 组、156 目标；候选组目标 seed 不相同，样本数量可能不等                 |
-| A/B 盲测             | 已完成   | `/train/sensitivity`                                    | `SensitivityLab.tsx`, `src/analytics/scoring.ts`                                | 是           | 两轮顺序 seeded 随机；倍率在训练页隐藏                                    |
-| Canvas               | 已完成   | `/train/free`, `/train/challenge`, `/train/sensitivity` | `src/components/training/TrainingCanvas.tsx`                                    | 是           | Canvas 2D + HiDPI；未做性能基准或视觉回归                                 |
-| Pointer Lock         | 已完成   | Canvas 训练与 `/calibrate`                              | `src/engine/PointerLockAdapter.ts`, `TrainingCanvas.tsx`, `CalibrationPage.tsx` | 是           | 原始输入不支持时回退兼容模式；E2E 使用模拟 API                            |
-| 全屏训练             | 已完成   | Canvas 训练                                             | `src/components/training/TrainingCanvas.tsx`                                    | 是           | 依赖用户手势和浏览器权限；E2E 使用模拟 API                                |
-| 可见设备校准         | 已完成   | `/calibrate`                                            | `src/pages/CalibrationPage.tsx`, `src/engine/InputCalibration.ts`               | 是           | 必须人工测量游戏内 180° 物理距离；真实硬件未自动验证                      |
-| 鼠标轨迹             | 已完成   | Canvas 训练                                             | `src/engine/TrainingEngine.ts`, `src/types/training.ts`                         | 是           | 保存原始增量、投影坐标和角度；分析仍主要用投影像素                        |
-| 反应时间             | 已完成   | `/result/:sessionId`                                    | `src/analytics/pipeline.ts`, `src/engine/TrainingEngine.ts`                     | 是           | 首次有效移动使用累计投影位移 4px；只适合同机比较                          |
-| 点击误差             | 已完成   | 结果和报告                                              | `TrainingEngine.ts`, `src/analytics/pipeline.ts`                                | 是           | 保存像素归一化误差和角误差；聚合主要使用归一化像素误差                    |
-| 轨迹效率             | 已完成   | `/result/:sessionId`                                    | `src/analytics/trajectory.ts`                                                   | 是           | 基于投影坐标，不是统一角度域                                              |
-| 过冲与欠冲           | 已完成   | 结果和报告                                              | `src/analytics/overshoot.ts`                                                    | 是           | 是可解释的简化阈值算法；没有独立忽略小于 2px 抖动                         |
-| 修正次数             | 已完成   | 结果和报告                                              | `src/analytics/overshoot.ts`                                                    | 是           | 使用方向反转和 4px 位移阈值                                               |
-| 稳健统计与异常值     | 部分完成 | 报告计算                                                | `src/analytics/robustStats.ts`, `pipeline.ts`                                   | 是           | 有 median/MAD/IQR；异常样本被过滤但不写回标记，缺失时间时索引可能错位     |
-| 推荐报告             | 部分完成 | `/report/:labId`                                        | `src/pages/ReportPage.tsx`, `src/analytics/scoring.ts`                          | 是           | 候选表和图表可用；代表轨迹为静态示意，落点缺失时使用未标注 fallback       |
-| 规则教练             | 部分完成 | `/report/:labId`                                        | `src/coach/*`, `src/pages/ReportPage.tsx`                                       | 部分         | Provider 返回值被丢弃；可见文案由页面内重复条件生成                       |
-| 英雄技能目标         | 未实现   | 无                                                      | 无                                                                              | 否           | 没有英雄、技能或版权资源数据模型                                          |
-| 英雄主题             | 未实现   | 无                                                      | 无                                                                              | 否           | 没有主题资源加载器或主题选择状态                                          |
-| 小球皮肤             | 未实现   | 无                                                      | 无                                                                              | 否           | Canvas 只有固定几何目标；音乐页只有 CSS hue 变化                          |
-| 连杀系统             | 未实现   | 无                                                      | 无                                                                              | 否           | Free Music Aim 有临时 Combo，但没有正式训练连杀系统或持久化               |
-| 开枪与命中音效       | 未实现   | 无                                                      | 无                                                                              | 否           | 没有枪声、命中声或音效资源；设置中的声音只影响音乐初始音量                |
-| 音乐播放             | 已完成   | `/train/rhythm`                                         | `src/components/training/RhythmClick.tsx`, `src/media/MusicPlayerAdapter.ts`    | 是           | 支持 YouTube 和本地音频；部分 YouTube 视频禁止嵌入，音乐训练不持久化      |
-| 自由音乐点击统计     | 已完成   | `/train/rhythm`                                         | `src/components/training/RhythmClick.tsx`                                       | 是           | 统计只存在当前组件内，结束或离开页面后不保存                              |
-| 准星中心             | 部分完成 | Canvas 训练                                             | `TrainingCanvas.tsx`, `FreePractice.tsx`                                        | 是           | 实际产品行为是移动准星找固定目标；只支持十字和点，没有中心锁定或更多参数  |
-| VALDB 外部入口       | 未实现   | 无                                                      | 无                                                                              | 否           | 没有链接、API 或数据同步                                                  |
-| 准星代码导入         | 未实现   | 无                                                      | 无                                                                              | 否           | 没有 VALORANT/CS2 准星 parser                                             |
-| 历史记录             | 部分完成 | `/history`                                              | `src/pages/HistoryPage.tsx`, `src/storage/indexedDb.ts`                         | 是           | 会话/报告/趋势可用；只能单删会话，不能在 UI 单删报告                      |
-| 数据备份与恢复       | 已完成   | `/history`                                              | `src/storage/exportImport.ts`, `HistoryPage.tsx`                                | 是           | v1/v2 校验、预览、去重和设置可选恢复均已实现                              |
-| 瞄点视频检索         | 未实现   | 无                                                      | 无                                                                              | 否           | YouTube 仅播放用户粘贴链接，不做搜索或视频知识检索                        |
-| 本局备战             | 未实现   | 无                                                      | 无                                                                              | 否           | 没有按地图、英雄、武器或对局上下文生成方案                                |
-| 移动端浏览提示       | 已完成   | `/train/:mode`                                          | `src/pages/TrainingPage.tsx`, `src/styles/global.css`                           | 是           | 宽度小于 1024px 显示阻止提示；页面组件仍会渲染在 DOM 中                   |
-| 错误边界与 404       | 已完成   | 全局、`*`                                               | `src/components/layout/AppError.tsx`, `src/pages/NotFoundPage.tsx`              | 是           | 仅路由级错误边界，没有细粒度训练崩溃恢复状态                              |
-| 测试和部署           | 已完成   | 不适用                                                  | `vite.config.ts`, `playwright.config.ts`, `.github/workflows/deploy.yml`        | 是           | 本次 78 unit/component + 11 E2E 全通过；无覆盖率阈值，真实硬件 API 被模拟 |
+| 功能                | 状态     | 页面                       | 代码文件                                                                 | 当前是否可用 | 已知问题                                   |
+| ------------------- | -------- | -------------------------- | ------------------------------------------------------------------------ | ------------ | ------------------------------------------ |
+| 首页                | 已完成   | `/`                        | `src/pages/HomePage.tsx`                                                 | 是           | 只展示 60 秒工具箱与真实开发状态           |
+| 60 秒练枪入口       | 已完成   | `/aim`                     | `FreePractice.tsx`, `quickAimPresets.ts`                                 | 是           | 正式权限仍依赖桌面浏览器                   |
+| 快速热手            | 已完成   | `/aim/session?mode=warmup` | `QuickAimSessionPage.tsx`, `TrainingCanvas.tsx`                          | 是           | 固定 60 秒、30px 目标                      |
+| 小目标微调          | 已完成   | `/aim/session?mode=micro`  | 同上                                                                     | 是           | 固定 60 秒、18px 目标                      |
+| 大角度转火          | 已完成   | `/aim/session?mode=wide`   | 同上                                                                     | 是           | 用更大最小间距近似大角度，不是移动目标     |
+| 60 秒倒计时         | 已完成   | `/aim/session`             | `SessionClock.ts`, `TrainingCanvas.tsx`                                  | 是           | Esc/失焦/锁定丢失期间暂停                  |
+| 60 秒瞄点教学       | 占位     | `/lineup`                  | `FeatureStatusPage.tsx`                                                  | 否           | 没有地图、技能或教学内容                   |
+| 60 秒瓦 BTI         | 占位     | `/vabti`                   | `FeatureStatusPage.tsx`                                                  | 否           | 没有题目、评分或报告                       |
+| 准星中心            | 占位     | `/crosshairs`              | `FeatureStatusPage.tsx`                                                  | 否           | 基础 cross/dot 只在练枪入口可选            |
+| 准星 cross/dot 渲染 | 已完成   | `/aim`, `/aim/session`     | `FreePractice.tsx`, `TrainingCanvas.tsx`                                 | 是           | 没有准星代码导入或高级参数                 |
+| Canvas              | 已完成   | `/aim/session`, 高级训练   | `TrainingCanvas.tsx`                                                     | 是           | Canvas 2D + HiDPI，未做视觉回归            |
+| Pointer Lock        | 已完成   | Canvas 与 `/calibrate`     | `PointerLockAdapter.ts`, `TrainingCanvas.tsx`                            | 是           | 原始输入不可用时回退兼容模式               |
+| 全屏训练            | 已完成   | Canvas                     | `TrainingCanvas.tsx`                                                     | 是           | 真实权限需要 Chrome/Edge 人工验证          |
+| TrainingEngine      | 已完成   | Canvas                     | `TrainingEngine.ts`                                                      | 是           | Quick Aim 只新增结束策略和目标间距参数     |
+| TargetSpawner       | 已完成   | Canvas                     | `TargetSpawner.ts`                                                       | 是           | wide 仍是 seeded 几何随机目标              |
+| 鼠标轨迹            | 已完成   | Canvas                     | `TrainingEngine.ts`, `training.ts`                                       | 是           | 保存增量、投影坐标与角度                   |
+| 反应时间            | 已完成   | `/result/:sessionId`       | `analytics/pipeline.ts`                                                  | 是           | 只适合同设备相对比较                       |
+| 点击误差            | 已完成   | 结果与报告                 | `TrainingEngine.ts`, `pipeline.ts`                                       | 是           | 既有判定未修改                             |
+| 轨迹效率            | 已完成   | 结果与报告                 | `analytics/trajectory.ts`                                                | 是           | 既有投影坐标算法未修改                     |
+| 过冲与欠冲          | 已完成   | 结果与报告                 | `analytics/overshoot.ts`                                                 | 是           | 可解释的简化阈值算法                       |
+| 30 球挑战           | 已完成   | `/train/challenge`         | `TrainingPage.tsx`, `TrainingCanvas.tsx`                                 | 是           | 仅保留直达兼容，无主流程入口               |
+| 灵敏度实验室        | 已完成   | `/train/sensitivity`       | `SensitivityLab.tsx`                                                     | 是           | 高级隐藏功能，耗时超过 60 秒               |
+| A/B 盲测            | 已完成   | `/train/sensitivity`       | `SensitivityLab.tsx`, `scoring.ts`                                       | 是           | 不属于赛前主流程                           |
+| 推荐报告            | 部分完成 | `/report/:labId`           | `ReportPage.tsx`, `scoring.ts`                                           | 是           | 代表轨迹仍有静态示意限制                   |
+| 历史记录            | 部分完成 | `/history`                 | `HistoryPage.tsx`, `indexedDb.ts`                                        | 是           | 可单删 Session，报告单删 UI 仍不完整       |
+| 数据备份与恢复      | 已完成   | `/history`                 | `exportImport.ts`, `HistoryPage.tsx`                                     | 是           | 兼容旧 soundEnabled 与旧 rhythm Session    |
+| 旧音乐记录查看      | 已完成   | `/history`                 | `HistoryPage.tsx`, `training.ts`                                         | 是           | 只读兼容，音乐功能本身已删除               |
+| 音乐播放            | 未实现   | 无                         | 无                                                                       | 否           | Rhythm、YouTube 与本地音频代码已删除       |
+| 开枪与命中音效      | 未实现   | 无                         | 无                                                                       | 否           | 产品规划中明确移除                         |
+| Agent 提问框        | 未实现   | 无                         | 无                                                                       | 否           | Agent V1 WIP 已按确认丢弃                  |
+| 训练方案确认卡      | 未实现   | 无                         | 无                                                                       | 否           | 当前直接选择确定性模板                     |
+| 跟枪模式            | 未实现   | 无                         | 无                                                                       | 否           | 没有持续移动目标                           |
+| 英雄技能目标        | 未实现   | 无                         | 无                                                                       | 否           | 不使用官方角色或技能素材                   |
+| 准星代码导入        | 未实现   | 无                         | 无                                                                       | 否           | 没有 VALORANT/CS2 准星 parser              |
+| VALDB 外部入口      | 未实现   | 无                         | 无                                                                       | 否           | 没有外部数据连接                           |
+| 测试和部署          | 已完成   | 不适用                     | `vite.config.ts`, `playwright.config.ts`, `.github/workflows/deploy.yml` | 是           | E2E 模拟浏览器硬件 API，真实权限需人工验证 |

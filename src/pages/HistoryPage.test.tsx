@@ -22,7 +22,7 @@ const backup = {
   schemaVersion: 2,
   appVersion: '1.0.0',
   exportedAt: '2026-07-13T10:00:00.000Z',
-  settings: { reducedMotion: false, soundEnabled: true },
+  settings: { reducedMotion: false },
   userConfig: null,
   sessions: [],
   reports: [],
@@ -44,7 +44,7 @@ beforeEach(() => {
   useAppStore.setState({
     sessions: [],
     reports: [],
-    settings: { reducedMotion: false, soundEnabled: true },
+    settings: { reducedMotion: false },
     userConfig: null,
     hydrate: vi.fn().mockResolvedValue(undefined),
   });

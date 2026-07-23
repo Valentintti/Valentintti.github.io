@@ -269,7 +269,9 @@ export function HistoryPage() {
                     ? 'Sensitivity Lab 分组'
                     : session.mode === 'challenge'
                       ? '30 球挑战'
-                      : session.mode}
+                      : session.mode === 'rhythm'
+                        ? '旧版音乐训练'
+                        : '60 秒练枪'}
                 </h2>
                 <p>
                   命中率 {Math.round(summary.hitRate * 100)}% · 误差{' '}
@@ -296,9 +298,9 @@ export function HistoryPage() {
       {sessions.length === 0 && reports.length === 0 && (
         <div className="empty-state">
           <h2>还没有训练记录</h2>
-          <p>完成一次 30 球挑战或灵敏度实验后，趋势会出现在这里。</p>
-          <Link className="button primary" to="/modes">
-            选择训练
+          <p>完成一次 60 秒练枪后，表现与轨迹会出现在这里。</p>
+          <Link className="button primary" to="/aim">
+            开始 60 秒练枪
           </Link>
         </div>
       )}

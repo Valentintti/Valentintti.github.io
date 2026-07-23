@@ -195,10 +195,13 @@ const rawEnvelopeSchema = z.object({
   schemaVersion: z.union([z.literal(1), z.literal(2)]),
   appVersion: z.string().min(1),
   exportedAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
-  settings: z.object({
-    reducedMotion: z.boolean(),
-    soundEnabled: z.boolean(),
-  }),
+  settings: z
+    .object({
+      reducedMotion: z.boolean(),
+      // Accepted only so backups made by the retired music experience remain readable.
+      soundEnabled: z.boolean().optional(),
+    })
+    .transform(({ reducedMotion }) => ({ reducedMotion })),
   userConfig: z
     .unknown()
     .refine((value) => value === null || (typeof value === 'object' && !Array.isArray(value))),

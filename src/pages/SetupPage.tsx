@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import {
   cmPer360,
@@ -75,6 +75,7 @@ export function SetupPage() {
   const saved = useAppStore((s) => s.userConfig);
   const save = useAppStore((s) => s.setUserConfig);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [form, setForm] = useState<UserConfig>(saved ?? defaults);
   const [errors, setErrors] = useState<string[]>([]);
   const profile = gameProfiles[form.gameProfileId];
@@ -94,7 +95,12 @@ export function SetupPage() {
       return;
     }
     save(result.data);
-    navigate('/modes');
+    const requestedReturn = searchParams.get('returnTo');
+    const returnTo =
+      requestedReturn === '/train/sensitivity' || requestedReturn === '/train/challenge'
+        ? requestedReturn
+        : '/aim';
+    navigate(returnTo);
   };
   return (
     <section className="page page-width">
@@ -299,7 +305,7 @@ export function SetupPage() {
           <p>建议全屏、保持相同设备和浏览器。测试只做本机相对比较，如手腕不适请立即停止。</p>
         </div>
         <button className="button primary" type="submit">
-          保存并选择模式 →
+          保存并继续 →
         </button>
       </form>
     </section>

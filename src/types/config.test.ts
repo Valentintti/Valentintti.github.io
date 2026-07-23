@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { migrateUserConfig, normalizeGameProfileId, parseInputCalibration } from './config';
+import {
+  migrateAppSettings,
+  migrateUserConfig,
+  normalizeGameProfileId,
+  parseInputCalibration,
+} from './config';
 
 describe('user config migration', () => {
   test('maps legacy tactical profile ids to named games', () => {
@@ -35,5 +40,11 @@ describe('user config migration', () => {
         createdAt: '2026-07-13T10:00:00.000Z',
       }),
     ).toBeUndefined();
+  });
+
+  test('drops the retired sound setting while preserving reduced motion', () => {
+    expect(migrateAppSettings({ reducedMotion: true, soundEnabled: false })).toEqual({
+      reducedMotion: true,
+    });
   });
 });

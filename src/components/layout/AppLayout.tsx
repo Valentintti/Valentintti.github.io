@@ -15,13 +15,15 @@ export function AppLayout() {
         <NavLink className="brand" to="/">
           <span className="brand-mark">TT</span>
           <span>
-            TT Aiming<small>灵敏度实验室</small>
+            TT Aiming<small>赛前 60 秒工具箱</small>
           </span>
         </NavLink>
         <nav aria-label="主导航">
-          <NavLink to="/modes">训练</NavLink>
+          <NavLink to="/aim">60 秒练枪</NavLink>
+          <NavLink to="/lineup">瞄点</NavLink>
+          <NavLink to="/crosshairs">准星</NavLink>
           <NavLink to="/history">历史</NavLink>
-          <NavLink to="/settings">说明</NavLink>
+          <NavLink to="/settings">设置</NavLink>
         </nav>
         <span className="local-badge">
           <i /> 本地数据
@@ -31,8 +33,8 @@ export function AppLayout() {
         <Outlet />
       </main>
       <footer>
-        <span>TT AIMING / LOCAL-FIRST</span>
-        <p>相对测量，不替代游戏内调试或专业诊断。</p>
+        <span>TT AIMING / PRE-MATCH 60</span>
+        <p>赛前一分钟，数据仍只保存在当前浏览器。</p>
       </footer>
     </div>
   );
